@@ -3,6 +3,7 @@ import CustomTextInput from "@/components/CustomTextInput";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+	Animated,
 	BackHandler,
 	Pressable,
 	ScrollView,
@@ -15,6 +16,7 @@ import styleConstants from "@/constants/styleConstants";
 import useModalSheet from "@/hooks/useModalSheet";
 import useTheme from "@/hooks/useTheme";
 import useThemedStyles from "@/hooks/useThemedStyles";
+import type MarqueeState from "@/types/MarqueeState";
 import type SelectFieldProps from "@/types/SelectFieldProps";
 import type SelectSheetProps from "@/types/SelectSheetProps";
 import createThemedStyles from "@/utils/createThemedStyles";
@@ -134,6 +136,9 @@ const SelectSheet = ({
 	);
 };
 
+const MARQUEE_EDGE_DELAY_MS = 1400;
+const MARQUEE_MS_PER_PX = 24;
+
 const SelectField = ({
 	label,
 	value,
@@ -149,13 +154,53 @@ const SelectField = ({
 	const styles = useThemedStyles(themedStyles);
 	const sheetHost = useModalSheet();
 	const sheetIdRef = useRef(0);
+	const marqueeRef = useRef<MarqueeState | null>(null);
+	const marquee = useMemo(
+		() =>
+			(marqueeRef.current ??= {
+				boxWidth: 0,
+				textWidth: 0,
+				translateX: new Animated.Value(0),
+			}),
+		[],
+	);
 	const selectedOption = options.find((option) => option.value === value);
+
+	const updateMarquee = (
+		key: "boxWidth" | "textWidth",
+		width: number,
+	): void => {
+		marquee[key] = width;
+		marquee.animation?.stop();
+		marquee.animation = undefined;
+		marquee.translateX.setValue(0);
+		const overflow = marquee.textWidth - marquee.boxWidth;
+		if (overflow <= 0) return;
+		marquee.animation = Animated.loop(
+			Animated.sequence([
+				Animated.delay(MARQUEE_EDGE_DELAY_MS),
+				Animated.timing(marquee.translateX, {
+					toValue: -overflow,
+					duration: overflow * MARQUEE_MS_PER_PX,
+					useNativeDriver: true,
+				}),
+				Animated.delay(MARQUEE_EDGE_DELAY_MS),
+				Animated.timing(marquee.translateX, {
+					toValue: 0,
+					duration: overflow * MARQUEE_MS_PER_PX,
+					useNativeDriver: true,
+				}),
+			]),
+		);
+		marquee.animation.start();
+	};
 
 	useEffect(
 		() => () => {
 			sheetHost.hide(sheetIdRef.current);
+			marquee.animation?.stop();
 		},
-		[sheetHost],
+		[sheetHost, marquee],
 	);
 
 	const handleOpen = (): void => {
@@ -181,7 +226,9 @@ const SelectField = ({
 	return (
 		<View style={[styles.container, isCompact && styles.compactContainer]}>
 			{!isCompact ? (
-				<CustomText style={styles.label}>{label}</CustomText>
+				<CustomText numberOfLines={1} style={styles.label}>
+					{label}
+				</CustomText>
 			) : null}
 			<Pressable
 				accessibilityRole="button"
@@ -196,15 +243,52 @@ const SelectField = ({
 				]}
 			>
 				{renderSwatches(styles, selectedOption?.swatches)}
-				<CustomText
+				<View
+					onLayout={(event) =>
+						updateMarquee(
+							"boxWidth",
+							event.nativeEvent.layout.width,
+						)
+					}
 					style={[
-						styles.triggerText,
-						isCompact && styles.compactText,
-						!selectedOption && styles.placeholder,
+						styles.marqueeBox,
+						isCompact && styles.marqueeBoxCompact,
 					]}
 				>
-					{selectedOption?.label ?? placeholder}
-				</CustomText>
+					<ScrollView
+						horizontal
+						scrollEnabled={false}
+						showsHorizontalScrollIndicator={false}
+					>
+						<Animated.View
+							style={[
+								styles.marqueeTrack,
+								{
+									transform: [
+										{ translateX: marquee.translateX },
+									],
+								},
+							]}
+						>
+							<CustomText
+								numberOfLines={1}
+								onLayout={(event) =>
+									updateMarquee(
+										"textWidth",
+										event.nativeEvent.layout.width,
+									)
+								}
+								style={[
+									styles.triggerText,
+									isCompact && styles.compactText,
+									!selectedOption && styles.placeholder,
+								]}
+							>
+								{selectedOption?.label ?? placeholder}
+							</CustomText>
+						</Animated.View>
+					</ScrollView>
+				</View>
 				<Ionicons
 					color={COLORS.textMuted}
 					name="chevron-down"
@@ -223,6 +307,7 @@ const {
 	FONT_WEIGHT,
 	LETTER_SPACING,
 	OPACITY,
+	OVERFLOW,
 	RADIUS,
 	SIZES,
 	SPACING,
@@ -265,8 +350,6 @@ const themedStyles = createThemedStyles((COLORS) =>
 		compactText: {
 			fontSize: FONT_SIZE.S13,
 			fontWeight: FONT_WEIGHT.BOLD,
-			flex: 0,
-			flexShrink: 1,
 		},
 		label: {
 			color: COLORS.textMuted,
@@ -282,7 +365,7 @@ const themedStyles = createThemedStyles((COLORS) =>
 			borderColor: COLORS.borderStrong,
 			borderRadius: RADIUS.S15,
 			backgroundColor: COLORS.surfaceLight,
-			paddingHorizontal: SPACING.S14,
+			paddingHorizontal: SPACING.S10,
 			flexDirection: FLEX.ROW,
 			alignItems: ALIGN.CENTER,
 			justifyContent: ALIGN.SPACE_BETWEEN,
@@ -291,7 +374,19 @@ const themedStyles = createThemedStyles((COLORS) =>
 		triggerText: {
 			color: COLORS.text,
 			fontSize: FONT_SIZE.S15,
+		},
+		marqueeBox: {
 			flex: FLEX.FILL,
+			minWidth: 0,
+			overflow: OVERFLOW.HIDDEN,
+		},
+		marqueeTrack: {
+			flexDirection: FLEX.ROW,
+			alignSelf: ALIGN.START,
+		},
+		marqueeBoxCompact: {
+			flex: 0,
+			flexShrink: FLEX.SHRINK,
 		},
 		placeholder: {
 			color: COLORS.textDim,

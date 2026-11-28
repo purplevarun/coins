@@ -6,6 +6,7 @@ type ModalFieldSheetProps = Readonly<{
 	onCommit: (value: string) => void;
 	placeholder?: string;
 	keyboardType?: KeyboardTypeOptions;
+	isMultiline?: boolean;
 }>;
 
 export type { ModalFieldSheetProps as default };

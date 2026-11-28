@@ -8,6 +8,8 @@ type ModalTextFieldProps = {
 	keyboardType?: KeyboardTypeOptions;
 	isCompact?: boolean;
 	isDisabled?: boolean;
+	isFullWidth?: boolean;
+	isMultiline?: boolean;
 };
 
 export default ModalTextFieldProps;

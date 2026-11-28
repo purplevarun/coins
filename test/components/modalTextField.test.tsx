@@ -127,6 +127,24 @@ describe("ModalTextField", () => {
 		expect(findAllByType(tree, "CustomText")).toHaveLength(1);
 	});
 
+	it("stretches a compact field to full width", () => {
+		const tree = ModalTextField({
+			label: "Reason",
+			value: "",
+			onChange: vi.fn(),
+			isCompact: true,
+			isFullWidth: true,
+		});
+		expect(tree.props.style).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					alignSelf: "stretch",
+					width: "100%",
+				}),
+			]),
+		);
+	});
+
 	it("hosts the sheet, edits the draft, and commits on submit", () => {
 		const onChange = vi.fn();
 		const setDraft = vi.fn();
@@ -150,6 +168,28 @@ describe("ModalTextField", () => {
 		input.props.onSubmitEditing();
 		expect(onChange).toHaveBeenCalledWith("9.99");
 		expect(sheetHost.hide).toHaveBeenCalledTimes(1);
+	});
+
+	it("renders a multiline input capped at four lines", () => {
+		const tree = ModalTextField({
+			label: "Reason",
+			value: "",
+			onChange: vi.fn(),
+			isMultiline: true,
+		});
+		findAllByType(tree, "Pressable")[0].props.onPress();
+		const sheet = renderSheet("line one\nline two");
+		const input = findAllByType(sheet, "CustomTextInput")[0];
+		expect(input.props.multiline).toBe(true);
+		expect(input.props.blurOnSubmit).toBe(true);
+		expect(input.props.style).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					maxHeight: 120,
+					textAlignVertical: "top",
+				}),
+			]),
+		);
 	});
 
 	it("commits the draft when the overlay is pressed", () => {

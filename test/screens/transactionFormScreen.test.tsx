@@ -692,6 +692,20 @@ describe("TransactionFormScreen", () => {
 					),
 				).toBe(true);
 			}
+			const tripFields = headerFields.filter(
+				(field) => field.props.label === "Trip",
+			);
+			if (classification === "INVESTMENT" || type === "TRANSFER") {
+				expect(tripFields).toHaveLength(1);
+				expect(tripFields[0]?.props).toMatchObject({
+					isDisabled: true,
+					placeholder: "No trip",
+				});
+			} else {
+				expect(
+					tripFields.some((field) => !field.props.isDisabled),
+				).toBe(true);
+			}
 			expect(
 				formElements(
 					tree.props.children as ReactElement,
@@ -778,12 +792,15 @@ describe("TransactionFormScreen", () => {
 			).toBe(true);
 			expect(rows).toHaveLength(3);
 			expect(
-				rows.every(
-					(row) =>
-						Array.isArray(row.props.children) &&
-						row.props.children.length === 2,
-				),
+				rows
+					.slice(0, 2)
+					.every(
+						(row) =>
+							Array.isArray(row.props.children) &&
+							row.props.children.length === 2,
+					),
 			).toBe(true);
+			expect(Array.isArray(rows[2]?.props.children)).toBe(false);
 		},
 	);
 
@@ -864,35 +881,19 @@ describe("TransactionFormScreen", () => {
 					: { current: false }) as unknown as { current: boolean },
 		);
 		const tree = harness.render();
-		const arrows = formElements<ComponentProps<typeof HeaderIconButton>>(
+		const rows = formElements<ComponentProps<typeof TransactionItemRow>>(
 			tree,
-			HeaderIconButton,
+			TransactionItemRow,
 		);
-		const previous = arrows.find(
-			(button) => button.props.accessibilityLabel === "Previous item",
-		);
-		const next = arrows.find(
-			(button) => button.props.accessibilityLabel === "Next item",
-		);
-		expect(previous?.props.isDisabled).toBe(true);
-		expect(next?.props.isDisabled).toBe(false);
-		next?.props.onPress();
+		expect(rows).toHaveLength(2);
+		rows[0]?.props.onNext();
 		expect(scrollTo).toHaveBeenCalledWith({ x: 1, animated: true });
 		expect(harness.values.get(16)).toBe(1);
 		const paged = harness.render();
-		const pagedArrows = formElements<
-			ComponentProps<typeof HeaderIconButton>
-		>(paged, HeaderIconButton);
-		expect(
-			pagedArrows.find(
-				(button) => button.props.accessibilityLabel === "Next item",
-			)?.props.isDisabled,
-		).toBe(true);
-		pagedArrows
-			.find(
-				(button) => button.props.accessibilityLabel === "Previous item",
-			)
-			?.props.onPress();
+		const pagedRows = formElements<
+			ComponentProps<typeof TransactionItemRow>
+		>(paged, TransactionItemRow);
+		pagedRows[1]?.props.onPrevious();
 		expect(scrollTo).toHaveBeenCalledWith({ x: 0, animated: true });
 		expect(harness.values.get(16)).toBe(0);
 	});

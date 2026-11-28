@@ -213,8 +213,7 @@ const TransactionFormScreen = ({
 	);
 	const isTransfer = type === "TRANSFER";
 	const isInvestment = classification === "INVESTMENT";
-	const itemArrowWidth = itemsWidth * 0.15;
-	const itemCardWidth = Math.max(itemsWidth - itemArrowWidth * 2, 1);
+	const itemCardWidth = Math.max(itemsWidth, 1);
 	const shownItemIndex = Math.min(
 		activeItemIndex,
 		Math.max(items.length - 1, 0),
@@ -484,7 +483,17 @@ const TransactionFormScreen = ({
 							/>
 						</View>
 						<View style={styles.pinnedCell}>
-							{isInvestment || isTransfer ? null : (
+							{isInvestment || isTransfer ? (
+								<SelectField
+									isCompact
+									isDisabled
+									label={MESSAGES.TRANSACTION_FORM.TRIP_LABEL}
+									onChange={setTripId}
+									options={[]}
+									placeholder={MESSAGES.COMPONENTS.NO_TRIP}
+									value=""
+								/>
+							) : (
 								<SelectField
 									isCompact
 									isOptional
@@ -501,7 +510,9 @@ const TransactionFormScreen = ({
 						<View style={styles.pinnedCell}>
 							<ModalTextField
 								isCompact
+								isFullWidth
 								isDisabled={isSaving}
+								isMultiline
 								label={MESSAGES.TRANSACTION_FORM.REASON_LABEL}
 								onChange={setReason}
 								placeholder={
@@ -523,7 +534,6 @@ const TransactionFormScreen = ({
 								value={reason}
 							/>
 						</View>
-						<View style={styles.pinnedCell} />
 					</View>
 				</View>
 			}
@@ -576,26 +586,6 @@ const TransactionFormScreen = ({
 							}
 						>
 							<View style={styles.itemCarousel}>
-								<View
-									style={[
-										styles.itemArrow,
-										{ width: itemArrowWidth },
-									]}
-								>
-									<HeaderIconButton
-										icon="chevron-back"
-										isDisabled={
-											isSaving || shownItemIndex === 0
-										}
-										accessibilityLabel={
-											MESSAGES.TRANSACTION_FORM
-												.PREVIOUS_ITEM
-										}
-										onPress={() =>
-											scrollToItem(shownItemIndex - 1)
-										}
-									/>
-								</View>
 								<ScrollView
 									decelerationRate="fast"
 									disableIntervalMomentum
@@ -804,6 +794,16 @@ const TransactionFormScreen = ({
 																	)
 															: undefined
 													}
+													onNext={() =>
+														scrollToItem(
+															position + 1,
+														)
+													}
+													onPrevious={() =>
+														scrollToItem(
+															position - 1,
+														)
+													}
 													onRemove={() =>
 														setItems((current) =>
 															current.filter(
@@ -818,26 +818,6 @@ const TransactionFormScreen = ({
 										</View>
 									))}
 								</ScrollView>
-								<View
-									style={[
-										styles.itemArrow,
-										{ width: itemArrowWidth },
-									]}
-								>
-									<HeaderIconButton
-										icon="chevron-forward"
-										isDisabled={
-											isSaving ||
-											shownItemIndex >= items.length - 1
-										}
-										accessibilityLabel={
-											MESSAGES.TRANSACTION_FORM.NEXT_ITEM
-										}
-										onPress={() =>
-											scrollToItem(shownItemIndex + 1)
-										}
-									/>
-								</View>
 							</View>
 							{items.length > 1 ? (
 								<View style={styles.itemDots}>
@@ -894,7 +874,6 @@ const themedStyles = createThemedStyles((COLORS) =>
 		totalSummary: { flexGrow: 1, flexBasis: 140, minWidth: 0 },
 		totalLabel: { color: COLORS.textMuted, fontSize: FONT_SIZE.S12 },
 		footerAction: { flex: 1, minWidth: 160 },
-		itemArrow: { alignItems: ALIGN.CENTER },
 		itemCard: {
 			marginHorizontal: SPACING.S4,
 			padding: SPACING.S4,

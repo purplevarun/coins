@@ -23,6 +23,8 @@ type TransactionItemRowProps = {
 	onEntityChange: (value: string) => void;
 	onSourceChange?: (value: string) => void;
 	onToAmountChange?: (value: string) => void;
+	onNext: () => void;
+	onPrevious: () => void;
 	onRemove: () => void;
 };
 

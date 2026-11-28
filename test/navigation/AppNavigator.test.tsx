@@ -146,13 +146,27 @@ describe("AppNavigator", () => {
 		const navigators = findAllByType(tree, "Navigator");
 		expect(navigators).toHaveLength(1);
 		expect(navigators[0]?.props?.initialRouteName).toBe("Home");
-		const navigation = { canGoBack: vi.fn(() => true), goBack: vi.fn() };
+		const navigation = {
+			canGoBack: vi.fn(() => true),
+			goBack: vi.fn(),
+			popToTop: vi.fn(),
+		};
 		const options = navigators[0]?.props?.screenOptions({ navigation });
 		expect(options.headerTitleStyle.fontFamily).toBe("Rubik-SemiBold");
-		options.headerLeft().props.children.props.onPress();
+		const headerButtons = findAllByType(
+			options.headerLeft(),
+			"HeaderIconButton",
+		);
+		expect(headerButtons).toHaveLength(2);
+		expect(headerButtons[0].props.icon).toBe("home-outline");
+		headerButtons[0].props.onPress();
+		expect(navigation.popToTop).toHaveBeenCalledOnce();
+		headerButtons[1].props.onPress();
 		expect(navigation.goBack).toHaveBeenCalledOnce();
 		navigation.canGoBack.mockReturnValue(false);
-		expect(options.headerLeft()).toBeNull();
+		expect(
+			findAllByType(options.headerLeft(), "HeaderIconButton"),
+		).toHaveLength(1);
 
 		const screens = findAllByType(tree, "Screen");
 		expect(screens).toHaveLength(28);

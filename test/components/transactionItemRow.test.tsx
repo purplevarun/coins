@@ -45,21 +45,39 @@ const render = (overrides: Record<string, unknown> = {}): any =>
 		entityValue: "c1",
 		onAmountChange: vi.fn(),
 		onEntityChange: vi.fn(),
+		onNext: vi.fn(),
+		onPrevious: vi.fn(),
 		onRemove: vi.fn(),
 		...overrides,
 	});
 
 describe("TransactionItemRow", () => {
-	it("shows the item position heading and remove button for multiple items", () => {
-		const tree = render();
+	it("shows the item position heading, pager and remove button for multiple items", () => {
+		const onNext = vi.fn();
+		const onPrevious = vi.fn();
+		const tree = render({ onNext, onPrevious });
 		expect(
 			findAllByType(tree, "CustomText").some(
 				(node) => node.props.children === "Item 1 of 2",
 			),
 		).toBe(true);
+		const buttons = findAllByType(tree, "HeaderIconButton");
 		expect(
-			findAllByType(tree, "HeaderIconButton")[0].props.accessibilityLabel,
-		).toBe("Remove item 1");
+			buttons.map((node: any) => node.props.accessibilityLabel),
+		).toEqual(["Previous item", "Next item", "Remove item 1"]);
+		expect(buttons[0].props.isDisabled).toBe(true);
+		expect(buttons[1].props.isDisabled).toBe(false);
+		buttons[1].props.onPress();
+		expect(onNext).toHaveBeenCalledOnce();
+		buttons[0].props.onPress();
+		expect(onPrevious).toHaveBeenCalledOnce();
+	});
+
+	it("disables the next pager on the last item", () => {
+		const tree = render({ position: 1, count: 2 });
+		const buttons = findAllByType(tree, "HeaderIconButton");
+		expect(buttons[0].props.isDisabled).toBe(false);
+		expect(buttons[1].props.isDisabled).toBe(true);
 	});
 
 	it("shows the heading but hides the remove button for a single item", () => {
@@ -93,7 +111,12 @@ describe("TransactionItemRow", () => {
 		expect(entity.props.options).toEqual(OPTIONS);
 		entity.props.onChange("c2");
 		expect(onEntityChange).toHaveBeenCalledWith("c2");
-		findAllByType(tree, "HeaderIconButton")[0].props.onPress();
+		findAllByType(tree, "HeaderIconButton")
+			.find(
+				(node: any) =>
+					node.props.accessibilityLabel === "Remove item 1",
+			)
+			.props.onPress();
 		expect(onRemove).toHaveBeenCalledOnce();
 	});
 

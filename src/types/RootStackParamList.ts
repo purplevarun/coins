@@ -17,7 +17,8 @@ type RootStackParamList = {
 				initialReason?: string;
 		  }
 		| undefined;
-	Sources: undefined;
+	Sources:
+		{ filter?: "ALL" | "VALIDATED" | "PENDING_VALIDATION" } | undefined;
 	SourceForm: { entityId?: string } | undefined;
 	Categories: undefined;
 	CategoryForm: { entityId?: string } | undefined;

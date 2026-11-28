@@ -1026,7 +1026,7 @@ describe("list screens", () => {
 				const navigation = { navigate: vi.fn(), setOptions: vi.fn() };
 				const tree = (
 					SourcesScreen as (props: unknown) => ReactElement
-				)({ navigation });
+				)({ navigation, route: {} });
 				await flush();
 				const list = findElement<FinanceListProps<Source>>(
 					tree,
@@ -1554,6 +1554,7 @@ describe("list screens", () => {
 				};
 				const tree = (Screen as (props: unknown) => ReactElement)({
 					navigation,
+					route: {},
 				});
 				await flush();
 				await flush();
@@ -1935,7 +1936,7 @@ describe("list screens", () => {
 			});
 
 			const renderScreen = Screen as (props: unknown) => ReactElement;
-			renderScreen({ navigation });
+			renderScreen({ navigation, route: {} });
 			await flush();
 			expect(setNativeCurrency).toHaveBeenLastCalledWith(true);
 
@@ -2123,7 +2124,7 @@ describe("list screens", () => {
 			const renderScreen = SourcesScreen as (
 				props: unknown,
 			) => ReactElement;
-			const tree = renderScreen({ navigation });
+			const tree = renderScreen({ navigation, route: {} });
 			await flush();
 			const list = findElement<SourceListTestProps>(
 				tree,
@@ -2179,47 +2180,35 @@ describe("list screens", () => {
 		},
 	);
 
-	it.each(["ALL", "PENDING_VALIDATION"])(
-		"jumps Sources to the pending list from the header validate button (filter=%s)",
-		async (filter) => {
-			const setSourceFilter = vi.fn();
-			let stateCall = 0;
-			reactMocks.useState.mockImplementation((initial: unknown) => {
-				stateCall += 1;
-				if (stateCall === 8) return [filter, setSourceFilter];
-				return [
-					typeof initial === "function"
-						? (initial as () => unknown)()
-						: initial,
-					vi.fn(),
-				];
-			});
-			const navigation = {
-				navigate: vi.fn(),
-				setOptions: vi.fn<(options: HeaderOptions) => void>(),
-			};
-			const renderScreen = SourcesScreen as (
-				props: unknown,
-			) => ReactElement;
-			renderScreen({ navigation });
-			await flush();
-			reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) =>
-				effect(),
-			);
-			const header =
-				navigation.setOptions.mock.calls[0]?.[0].headerRight();
-			const validateButton = findElement<HeaderIconButtonProps>(
-				header,
-				(props) => props.accessibilityLabel === "Validate",
-			);
-			expect(validateButton.props.icon).toBe("checkmark-done");
-			expect(validateButton.props.isActive).toBe(
-				filter === "PENDING_VALIDATION",
-			);
-			validateButton.props.onPress();
-			expect(setSourceFilter).toHaveBeenCalledWith("PENDING_VALIDATION");
-		},
-	);
+	it("applies the pending filter handed over via route params", async () => {
+		const setSourceFilter = vi.fn();
+		let stateCall = 0;
+		reactMocks.useState.mockImplementation((initial: unknown) => {
+			stateCall += 1;
+			if (stateCall === 8) return ["ALL", setSourceFilter];
+			return [
+				typeof initial === "function"
+					? (initial as () => unknown)()
+					: initial,
+				vi.fn(),
+			];
+		});
+		const navigation = {
+			navigate: vi.fn(),
+			setOptions: vi.fn<(options: HeaderOptions) => void>(),
+			setParams: vi.fn(),
+		};
+		const renderScreen = SourcesScreen as (props: unknown) => ReactElement;
+		renderScreen({
+			navigation,
+			route: { params: { filter: "PENDING_VALIDATION" } },
+		});
+		await flush();
+		expect(setSourceFilter).toHaveBeenCalledWith("PENDING_VALIDATION");
+		expect(navigation.setParams).toHaveBeenCalledWith({
+			filter: undefined,
+		});
+	});
 
 	it("executes ExchangeRatesScreen fetch and manual save flows", async () => {
 		let call = 0;

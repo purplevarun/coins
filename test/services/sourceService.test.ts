@@ -259,6 +259,20 @@ describe("sourceService", () => {
 		);
 	});
 
+	it("validates through transactions created after the device clock", async () => {
+		mocks.getSourceRow.mockResolvedValueOnce({
+			latestTransactionCreatedAt: new Date(
+				"2026-09-01T00:00:00.000Z",
+			).getTime(),
+		});
+		await sourceService.validateSource(database, "s1");
+		expect(mocks.validateSourceRow).toHaveBeenCalledWith(
+			database,
+			"s1",
+			new Date("2026-09-01T00:00:00.000Z").getTime(),
+		);
+	});
+
 	it("expires validations older than the stale threshold", async () => {
 		await sourceService.expireStaleSourceValidations(database);
 		expect(mocks.expireStaleValidatedSourceRows).toHaveBeenCalledWith(

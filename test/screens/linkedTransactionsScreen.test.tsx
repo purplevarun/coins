@@ -517,11 +517,15 @@ describe("LinkedTransactionsScreen", () => {
 		);
 		expect(setError).toHaveBeenCalledWith("validate failed");
 		expect(hookMocks.refreshData).not.toHaveBeenCalled();
+		expect(navigation.navigate).not.toHaveBeenCalled();
 
 		serviceMocks.validateSource.mockResolvedValueOnce(undefined);
 		validateButton.props.onPress();
 		await flush();
 		expect(hookMocks.refreshData).toHaveBeenCalledOnce();
+		expect(navigation.navigate).toHaveBeenCalledWith("Sources", {
+			filter: "PENDING_VALIDATION",
+		});
 	});
 
 	it("filters linked transactions by provided date range", async () => {

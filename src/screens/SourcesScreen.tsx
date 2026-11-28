@@ -54,6 +54,7 @@ const isSourceValidated = (source: Source): boolean =>
 
 const SourcesScreen = ({
 	navigation,
+	route,
 }: SourcesScreenProps): React.JSX.Element => {
 	const { colors: COLORS } = useTheme();
 	const styles = useThemedStyles(themedStyles);
@@ -93,6 +94,15 @@ const SourcesScreen = ({
 		}, [getScreenData]),
 	);
 
+	const routeFilter = route.params?.filter;
+	useFocusEffect(
+		useCallback(() => {
+			if (!routeFilter) return;
+			setSourceFilter(routeFilter);
+			navigation.setParams({ filter: undefined });
+		}, [navigation, routeFilter]),
+	);
+
 	useEffect(() => {
 		const timer = setTimeout(() => setSearchDebounced(searchQuery), 250);
 		return () => clearTimeout(timer);
@@ -102,12 +112,6 @@ const SourcesScreen = ({
 		navigation.setOptions({
 			headerRight: () => (
 				<View style={styles.headerActions}>
-					<HeaderIconButton
-						accessibilityLabel={MESSAGES.COMMON.VALIDATE}
-						icon="checkmark-done"
-						isActive={sourceFilter === "PENDING_VALIDATION"}
-						onPress={() => setSourceFilter("PENDING_VALIDATION")}
-					/>
 					<HeaderIconButton
 						accessibilityLabel={
 							searchVisible
@@ -127,7 +131,7 @@ const SourcesScreen = ({
 				</View>
 			),
 		});
-	}, [navigation, searchVisible, sourceFilter, styles]);
+	}, [navigation, searchVisible, styles]);
 
 	const handleValidate = useCallback(
 		async (id: string): Promise<void> => {

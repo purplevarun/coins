@@ -38,7 +38,7 @@ import VaultFormScreen from "@/screens/VaultFormScreen";
 import VaultScreen from "@/screens/VaultScreen";
 import type RootStackParamList from "@/types/RootStackParamList";
 const { FONT_FAMILY } = typographyConstants;
-const { FONT_WEIGHT, SPACING } = styleConstants;
+const { FLEX, FONT_WEIGHT, SPACING } = styleConstants;
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -72,16 +72,28 @@ const AppNavigator = (): React.JSX.Element => {
 					},
 					animation: "slide_from_right",
 					headerBackVisible: false,
-					headerLeft: () =>
-						navigation.canGoBack() ? (
-							<View style={{ marginRight: SPACING.S15 }}>
+					headerLeft: () => (
+						<View
+							style={{
+								flexDirection: FLEX.ROW,
+								gap: SPACING.S8,
+								marginRight: SPACING.S15,
+							}}
+						>
+							<HeaderIconButton
+								icon="home-outline"
+								onPress={() => navigation.popToTop()}
+								accessibilityLabel="Home"
+							/>
+							{navigation.canGoBack() ? (
 								<HeaderIconButton
 									icon="chevron-back"
 									onPress={() => navigation.goBack()}
 									accessibilityLabel="Back"
 								/>
-							</View>
-						) : null,
+							) : null}
+						</View>
+					),
 				})}
 			>
 				<Stack.Screen

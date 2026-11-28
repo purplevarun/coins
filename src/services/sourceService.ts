@@ -156,7 +156,14 @@ const updateSourceName = async (
 const validateSource = async (
 	database: SQLiteDatabase,
 	id: string,
-): Promise<void> => validateSourceRow(database, id, Date.now());
+): Promise<void> => {
+	const source = await getSourceRow(database, id);
+	const validatedAt = Math.max(
+		Date.now(),
+		source?.latestTransactionCreatedAt ?? 0,
+	);
+	await validateSourceRow(database, id, validatedAt);
+};
 
 const expireStaleSourceValidations = async (
 	database: SQLiteDatabase,

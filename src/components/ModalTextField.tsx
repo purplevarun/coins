@@ -27,6 +27,7 @@ const ModalFieldSheet = ({
 	onCommit,
 	placeholder,
 	keyboardType = "default",
+	isMultiline = false,
 }: ModalFieldSheetProps): React.JSX.Element => {
 	const styles = useThemedStyles(themedStyles);
 	const [draft, setDraft] = useState(initialValue);
@@ -72,12 +73,17 @@ const ModalFieldSheet = ({
 					</View>
 					<CustomTextInput
 						autoFocus
+						blurOnSubmit={isMultiline}
 						keyboardType={keyboardType}
+						multiline={isMultiline}
 						onChangeText={setDraft}
 						onSubmitEditing={handleCommit}
 						placeholder={placeholder}
 						returnKeyType="done"
-						style={styles.input}
+						style={[
+							styles.input,
+							isMultiline && styles.multilineInput,
+						]}
 						value={draft}
 					/>
 				</Pressable>
@@ -94,6 +100,8 @@ const ModalTextField = ({
 	keyboardType = "default",
 	isCompact = false,
 	isDisabled = false,
+	isFullWidth = false,
+	isMultiline = false,
 }: ModalTextFieldProps): React.JSX.Element => {
 	const { colors: COLORS } = useTheme();
 	const styles = useThemedStyles(themedStyles);
@@ -113,6 +121,7 @@ const ModalTextField = ({
 			<ModalFieldSheet
 				label={label}
 				initialValue={value}
+				isMultiline={isMultiline}
 				keyboardType={keyboardType}
 				placeholder={placeholder}
 				onCommit={(draft) => {
@@ -125,9 +134,17 @@ const ModalTextField = ({
 	};
 
 	return (
-		<View style={[styles.container, isCompact && styles.compactContainer]}>
+		<View
+			style={[
+				styles.container,
+				isCompact && styles.compactContainer,
+				isFullWidth && styles.fullWidthContainer,
+			]}
+		>
 			{!isCompact ? (
-				<CustomText style={styles.label}>{label}</CustomText>
+				<CustomText numberOfLines={1} style={styles.label}>
+					{label}
+				</CustomText>
 			) : null}
 			<Pressable
 				accessibilityRole="button"
@@ -142,6 +159,7 @@ const ModalTextField = ({
 				]}
 			>
 				<CustomText
+					numberOfLines={1}
 					style={[
 						styles.triggerText,
 						isCompact && styles.compactText,
@@ -189,6 +207,10 @@ const themedStyles = createThemedStyles((COLORS) =>
 			alignSelf: ALIGN.START,
 			flexShrink: 1,
 		},
+		fullWidthContainer: {
+			alignSelf: FLEX.STRETCH,
+			width: SIZES.FULL,
+		},
 		compactTrigger: {
 			minHeight: SIZES.S44,
 			borderRadius: RADIUS.S12,
@@ -218,7 +240,7 @@ const themedStyles = createThemedStyles((COLORS) =>
 			borderColor: COLORS.borderStrong,
 			borderRadius: RADIUS.S15,
 			backgroundColor: COLORS.surfaceLight,
-			paddingHorizontal: SPACING.S14,
+			paddingHorizontal: SPACING.S10,
 			flexDirection: FLEX.ROW,
 			alignItems: ALIGN.CENTER,
 			justifyContent: ALIGN.SPACE_BETWEEN,
@@ -272,6 +294,10 @@ const themedStyles = createThemedStyles((COLORS) =>
 			paddingVertical: SPACING.S10,
 			color: COLORS.text,
 			fontSize: FONT_SIZE.S15,
+		},
+		multilineInput: {
+			maxHeight: SIZES.S120,
+			textAlignVertical: ALIGN.TOP,
 		},
 	}),
 );

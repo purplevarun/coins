@@ -210,10 +210,13 @@ const LinkedTransactionsScreen = ({
 		try {
 			await validateSource(database, entityId);
 			refreshData();
+			navigation.navigate("Sources", {
+				filter: "PENDING_VALIDATION",
+			});
 		} catch (caughtError: unknown) {
 			setError(getErrorMessage(caughtError));
 		}
-	}, [database, entityId, refreshData]);
+	}, [database, entityId, navigation, refreshData]);
 
 	const listHeader = useMemo(
 		() => (
