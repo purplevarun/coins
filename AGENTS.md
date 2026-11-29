@@ -4,6 +4,27 @@
 2. For testing, always use `./run test`.
 3. For uploading github release, always use `./run release`.
 
+# Autopilot Engineering Loop
+
+Every non-trivial change runs this loop in order. Work is done when every gate
+passes, not when the code is written.
+
+1. **Specify** — restate the request as concrete acceptance criteria before
+   touching code.
+2. **Red** — write or update a failing test that encodes each criterion first.
+3. **Green** — implement the minimum that turns the test green.
+4. **Gates** — run `./run format`, then `./run test` (typecheck + tests +
+   100% coverage + lint). Any failure: root cause, smallest fix, restart the
+   gates.
+5. **E2E** — for UI-visible changes, `./run build`, install, and verify on the
+   emulator (`./run avd-ui` / screencap). Unit-green alone is not done.
+6. **Review loop** — re-read the full diff as if reviewing a stranger's PR:
+   edge cases, regressions, dead code, unused imports, duplicated logic.
+   Dispatch the review to a separate subagent or a different model when the
+   tool offers one. Any finding: fix it, restart at step 4.
+7. **Report evidence** — what each gate proved (test counts, coverage,
+   screenshots), not just what changed.
+
 # Database Rules
 
 1. No PRAGMA
@@ -133,18 +154,6 @@ Do not perform speculative fixes.
   gitignored — losing the keystore means users must uninstall before updating.
   Back it up outside the repo. PKCS12 keystores require storePassword ==
   keyPassword.
-
-# Completion Requirements
-
-Before marking work as complete:
-
-- Run `./run format`
-- Run `./run test`
-- Ensure 100% coverage on modified code
-- Ensure build passes
-- Remove dead code
-- Remove unused imports
-- Verify no duplicated logic exists
 
 # Code Quality
 
