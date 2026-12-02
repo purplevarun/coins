@@ -166,12 +166,11 @@ const NotificationsScreen = ({
 	);
 
 	const listHeader = useMemo(
-		() =>
-			error ? (
-				<ListHeader>
-					<Notice message={error} tone="danger" />
-				</ListHeader>
-			) : null,
+		() => (
+			<ListHeader>
+				{error ? <Notice message={error} tone="danger" /> : null}
+			</ListHeader>
+		),
 		[error],
 	);
 
