@@ -1,0 +1,36 @@
+const ANOMALY_MIN_SAMPLES = 4;
+const ANOMALY_MIN_AMOUNT = 500;
+const ANOMALY_MULTIPLIER = 3;
+const ANOMALY_SAMPLE_DAYS = 180;
+const ANOMALY_LOOKBACK_DAYS = 14;
+const ANOMALY_TITLE = "Unusually large expense";
+const BACKUP_BODY =
+	"It's Saturday morning — a good time to save a fresh .pczip backup.";
+const BACKUP_NUDGE_DAY = 6;
+const BACKUP_NUDGE_HOUR = 10;
+const BACKUP_TITLE = "Export now?";
+const BUDGET_USAGE_PERCENT = 80;
+const FEED_LIMIT = 50;
+const INSIGHT_TITLE = "Did you know?";
+const IST_OFFSET_MINUTES = 330;
+const PRUNE_DAYS = 90;
+
+const notificationConstants = {
+	ANOMALY_LOOKBACK_DAYS,
+	ANOMALY_MIN_AMOUNT,
+	ANOMALY_MIN_SAMPLES,
+	ANOMALY_MULTIPLIER,
+	ANOMALY_SAMPLE_DAYS,
+	ANOMALY_TITLE,
+	BACKUP_BODY,
+	BACKUP_NUDGE_DAY,
+	BACKUP_NUDGE_HOUR,
+	BACKUP_TITLE,
+	BUDGET_USAGE_PERCENT,
+	FEED_LIMIT,
+	INSIGHT_TITLE,
+	IST_OFFSET_MINUTES,
+	PRUNE_DAYS,
+};
+
+export default notificationConstants;

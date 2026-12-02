@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
 	getDocumentAsync: vi
 		.fn<TestAsyncFunction>()
 		.mockResolvedValue({ canceled: true }),
+	updateLastBackupAt: vi.fn<TestAsyncFunction>().mockResolvedValue(undefined),
 	isAvailableAsync: vi.fn(async () => true),
 	shareAsync: vi.fn<TestAsyncFunction>().mockResolvedValue(undefined),
 	openDatabaseAsync: vi.fn(),
@@ -38,6 +39,12 @@ vi.mock("@/database/migrations", () => ({
 
 vi.mock("@/database/schema", () => ({
 	default: "SCHEMA_SQL",
+}));
+
+vi.mock("@/services/settingsService", () => ({
+	default: {
+		updateLastBackupAt: mocks.updateLastBackupAt,
+	},
 }));
 
 vi.mock("expo-document-picker", () => ({
@@ -202,6 +209,10 @@ describe("backupService", () => {
 				dialogTitle: "Export Purplecoins backup",
 				mimeType: "application/zip",
 			}),
+		);
+		expect(mocks.updateLastBackupAt).toHaveBeenCalledWith(
+			database,
+			Date.now(),
 		);
 	});
 

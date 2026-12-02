@@ -63,6 +63,13 @@ const FINANCIAL_METRICS = {
 	NET: "Net",
 } as const;
 
+const NOTIFICATIONS = {
+	EMPTY_MESSAGE: "Backup reminders, anomalies and insights show up here.",
+	EMPTY_TITLE: "All caught up",
+	MARK_ALL_READ: "Mark all read",
+	TITLE: "Notifications",
+} as const;
+
 const SOURCES = {
 	EMPTY_MESSAGE: "Add your first source to get started.",
 	EMPTY_TITLE: "No sources yet",
@@ -409,6 +416,7 @@ const MESSAGES = {
 	HOME,
 	INVESTMENTS,
 	LINKED_TRANSACTIONS,
+	NOTIFICATIONS,
 	RELATION_DETAILS,
 	RELATION_ACTIONS,
 	RELATION_FORMS,

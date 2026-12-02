@@ -1,14 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const reactMocks = vi.hoisted(() => ({
+	useEffect: vi.fn((effect: () => void) => {
+		effect();
+	}),
 	useMemo: vi.fn((factory: () => unknown) => factory()),
+	useState: vi.fn(),
+}));
+
+const serviceMocks = vi.hoisted(() => ({
+	getUnreadCount: vi.fn(async () => 0),
+}));
+
+const hookMocks = vi.hoisted(() => ({
+	refreshData: vi.fn(),
 }));
 
 vi.mock("react", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("react")>();
 	return {
 		...actual,
+		useEffect: reactMocks.useEffect,
 		useMemo: reactMocks.useMemo,
+		useState: reactMocks.useState,
 	};
 });
 
@@ -43,6 +57,27 @@ vi.mock("@/components/ScreenContainer", () => ({
 	default: (props: any) => ({ type: "ScreenContainer", props }),
 }));
 
+vi.mock("@/hooks/useDatabaseContext", () => ({
+	default: () => ({
+		database: { id: "db" },
+		dataVersion: 1,
+		refreshData: hookMocks.refreshData,
+	}),
+}));
+
+vi.mock("@/services/notificationService", () => ({
+	default: {
+		getUnreadCount: serviceMocks.getUnreadCount,
+	},
+}));
+
+vi.mock("@/utils/runAfterRender", () => ({
+	default: (callback: () => void) => {
+		callback();
+		return () => {};
+	},
+}));
+
 import HomeScreen, {
 	getPressableScaleStyle,
 	getTileIconBackgroundColor,
@@ -67,9 +102,20 @@ const findByPredicate = (
 	return acc;
 };
 
+const flush = async (): Promise<void> => {
+	await Promise.resolve();
+	await Promise.resolve();
+};
+
 describe("HomeScreen", () => {
 	beforeEach(() => {
 		reactMocks.useMemo.mockClear();
+		reactMocks.useState.mockReset();
+		reactMocks.useState.mockImplementation((initial: any) => [
+			typeof initial === "function" ? initial() : initial,
+			vi.fn(),
+		]);
+		serviceMocks.getUnreadCount.mockReset().mockResolvedValue(0);
 	});
 
 	it("renders all tiles and triggers key navigation actions", () => {
@@ -149,5 +195,42 @@ describe("HomeScreen", () => {
 		]);
 		expect(getPressableScaleStyle(false)).toEqual([false]);
 		expect(getTileIconBackgroundColor("#123456")).toBe("#12345620");
+	});
+
+	it("shows the unread badge and opens notifications", async () => {
+		const setUnreadCount = vi.fn();
+		reactMocks.useState.mockImplementation(() => [3, setUnreadCount]);
+		serviceMocks.getUnreadCount.mockResolvedValue(3);
+		const navigation = { navigate: vi.fn() };
+		const tree = HomeScreen({ navigation } as any);
+		await flush();
+
+		expect(serviceMocks.getUnreadCount).toHaveBeenCalledWith({ id: "db" });
+
+		const badge = findByPredicate(
+			tree,
+			(node) => node?.props?.children === 3,
+		);
+		expect(badge).toHaveLength(1);
+		expect(badge[0]?.props?.style?.fontSize).toBe(10);
+
+		const bell = findByPredicate(
+			tree,
+			(node) => node?.props?.icon === "notifications-outline",
+		)[0];
+		expect(bell.props.accessibilityLabel).toBe("Notifications");
+		bell.props.onPress();
+		expect(navigation.navigate).toHaveBeenCalledWith("Notifications");
+	});
+
+	it("hides the badge when nothing is unread and survives count errors", async () => {
+		serviceMocks.getUnreadCount.mockRejectedValueOnce(new Error("db gone"));
+		const tree = HomeScreen({ navigation: { navigate: vi.fn() } } as any);
+		await flush();
+		const badges = findByPredicate(
+			tree,
+			(node) => node?.props?.style?.position === "absolute",
+		);
+		expect(badges).toHaveLength(0);
 	});
 });

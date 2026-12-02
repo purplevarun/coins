@@ -2,7 +2,7 @@ import CustomText from "@/components/CustomText";
 
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -11,11 +11,14 @@ import HeaderIconButton from "@/components/HeaderIconButton";
 import ScreenContainer from "@/components/ScreenContainer";
 import MESSAGES from "@/constants/messageConstants";
 import styleConstants from "@/constants/styleConstants";
+import useDatabaseContext from "@/hooks/useDatabaseContext";
 import useTheme from "@/hooks/useTheme";
 import useThemedStyles from "@/hooks/useThemedStyles";
+import notificationService from "@/services/notificationService";
 import type HomeScreenProps from "@/types/HomeScreenProps";
 import type HomeTile from "@/types/HomeTile";
 import createThemedStyles from "@/utils/createThemedStyles";
+import runAfterRender from "@/utils/runAfterRender";
 import type { ViewStyle } from "react-native";
 const {
 	ALIGN,
@@ -40,6 +43,19 @@ const getTileIconBackgroundColor = (color: string): string => `${color}20`;
 const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 	const { colors: COLORS } = useTheme();
 	const styles = useThemedStyles(themedStyles);
+	const { database, dataVersion } = useDatabaseContext();
+	const [unreadCount, setUnreadCount] = useState(0);
+
+	useEffect(
+		() =>
+			runAfterRender(() => {
+				notificationService
+					.getUnreadCount(database)
+					.then(setUnreadCount)
+					.catch(() => undefined);
+			}),
+		[database, dataVersion],
+	);
 
 	const tileRows = useMemo(
 		(): readonly (readonly HomeTile[])[] => [
@@ -172,6 +188,24 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 									navigation.navigate("GlobalSearch")
 								}
 							/>
+							<View>
+								<HeaderIconButton
+									accessibilityLabel={
+										MESSAGES.NOTIFICATIONS.TITLE
+									}
+									icon="notifications-outline"
+									onPress={() =>
+										navigation.navigate("Notifications")
+									}
+								/>
+								{unreadCount > 0 ? (
+									<View style={styles.badge}>
+										<CustomText style={styles.badgeText}>
+											{unreadCount}
+										</CustomText>
+									</View>
+								) : null}
+							</View>
 							<HeaderIconButton
 								accessibilityLabel={MESSAGES.HOME.SETTINGS}
 								icon="settings-outline"
@@ -221,6 +255,23 @@ const themedStyles = createThemedStyles((COLORS) =>
 			flexDirection: FLEX.ROW,
 			flexShrink: FLEX.NONE,
 			gap: SPACING.S8,
+		},
+		badge: {
+			position: "absolute",
+			top: SPACING.N2,
+			right: SPACING.N2,
+			minWidth: SIZES.S16,
+			height: SIZES.S16,
+			borderRadius: RADIUS.PILL,
+			backgroundColor: COLORS.danger,
+			alignItems: ALIGN.CENTER,
+			justifyContent: ALIGN.CENTER,
+			paddingHorizontal: SPACING.S4,
+		},
+		badgeText: {
+			color: COLORS.text,
+			fontSize: FONT_SIZE.S10,
+			fontWeight: FONT_WEIGHT.BOLD,
 		},
 		grid: {
 			flex: FLEX.FILL,

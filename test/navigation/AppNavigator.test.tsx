@@ -69,6 +69,9 @@ vi.mock("@/screens/InvestmentsScreen", () => ({
 vi.mock("@/screens/LinkedTransactionsScreen", () => ({
 	default: "LinkedTransactionsScreen",
 }));
+vi.mock("@/screens/NotificationsScreen", () => ({
+	default: "NotificationsScreen",
+}));
 vi.mock("@/screens/SectorFormScreen", () => ({
 	default: "SectorFormScreen",
 }));
@@ -169,7 +172,7 @@ describe("AppNavigator", () => {
 		).toHaveLength(1);
 
 		const screens = findAllByType(tree, "Screen");
-		expect(screens).toHaveLength(28);
+		expect(screens).toHaveLength(29);
 
 		const byName = (name: string): any =>
 			screens.find((screen) => screen?.props?.name === name);
@@ -257,6 +260,12 @@ describe("AppNavigator", () => {
 			}).title,
 		).toBe("Rent");
 		expect(byName("GlobalSearch")?.props?.options?.title).toBe("Search");
+		expect(byName("Notifications")?.props?.options?.title).toBe(
+			"Notifications",
+		);
+		expect(byName("Notifications")?.props?.component).toBe(
+			"NotificationsScreen",
+		);
 		expect(byName("Vault")?.props?.options?.title).toBe("Vault");
 
 		const budgetFormOptions = byName("BudgetForm")?.props?.options;

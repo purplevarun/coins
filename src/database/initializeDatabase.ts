@@ -2,6 +2,7 @@ import appConstants from "@/constants/appConstants";
 
 import { migrateDatabase } from "@/database/migrations";
 import SCHEMA_SQL from "@/database/schema";
+import notificationService from "@/services/notificationService";
 import sourceService from "@/services/sourceService";
 import type SqliteTableRow from "@/types/SqliteTableRow";
 import { Directory, File, Paths } from "expo-file-system";
@@ -50,6 +51,9 @@ const initializeDatabase = async (): Promise<SQLiteDatabase> => {
 
 		await migrateDatabase(database);
 		await expireStaleSourceValidations(database);
+		await notificationService
+			.generateNotifications(database)
+			.catch(() => undefined);
 		return database;
 	} catch (error) {
 		await database.closeAsync();

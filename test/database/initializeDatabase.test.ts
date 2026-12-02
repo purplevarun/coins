@@ -10,6 +10,7 @@ const {
 	cacheDelete,
 	openDatabaseAsync,
 	expireStaleSourceValidations,
+	generateNotifications,
 } = vi.hoisted(() => {
 	const mockedExecAsync = vi
 		.fn<TestAsyncFunction>()
@@ -35,6 +36,9 @@ const {
 		cacheDelete,
 		openDatabaseAsync: mockedOpenDatabaseAsync,
 		expireStaleSourceValidations: vi
+			.fn<TestAsyncFunction>()
+			.mockResolvedValue(undefined),
+		generateNotifications: vi
 			.fn<TestAsyncFunction>()
 			.mockResolvedValue(undefined),
 	};
@@ -80,6 +84,12 @@ vi.mock("@/services/sourceService", () => ({
 	},
 }));
 
+vi.mock("@/services/notificationService", () => ({
+	default: {
+		generateNotifications,
+	},
+}));
+
 vi.mock("@/database/migrations", () => ({
 	migrateDatabase: (database: SQLiteDatabase): Promise<void> =>
 		database.execAsync("FUTURE_MIGRATION_SQL"),
@@ -111,6 +121,7 @@ describe("initializeDatabase", () => {
 		execAsync.mockClear();
 		closeAsync.mockClear();
 		expireStaleSourceValidations.mockClear();
+		generateNotifications.mockReset().mockResolvedValue(undefined);
 		openDatabaseAsync.mockClear();
 		getFirstAsync.mockReset().mockResolvedValue(null);
 		cacheList.mockReset().mockReturnValue([]);
@@ -167,6 +178,16 @@ describe("initializeDatabase", () => {
 	it("expires stale source validations after migrations", async () => {
 		const database = await initializeDatabase();
 		expect(expireStaleSourceValidations).toHaveBeenCalledWith(database);
+	});
+
+	it("generates notifications without blocking startup on failure", async () => {
+		const database = await initializeDatabase();
+		expect(generateNotifications).toHaveBeenCalledWith(database);
+
+		generateNotifications.mockRejectedValueOnce(new Error("feed failed"));
+		const second = await initializeDatabase();
+		expect(second).toBeDefined();
+		expect(generateNotifications).toHaveBeenCalledTimes(2);
 	});
 
 	it("closes the database and propagates migration failures", async () => {

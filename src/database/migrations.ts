@@ -17,6 +17,11 @@ const SCHEMA_MIGRATIONS: readonly string[] = [
 	"CREATE INDEX IF NOT EXISTS idx_sector_categories_category ON sector_categories(category_id);",
 	`DELETE FROM sector_categories WHERE rowid NOT IN
 		(SELECT MIN(rowid) FROM sector_categories GROUP BY category_id);`,
+	`CREATE TABLE IF NOT EXISTS notifications (
+		id TEXT, kind TEXT, dedupe_key TEXT, title TEXT, body TEXT,
+		created_at INTEGER, read_at INTEGER
+	);`,
+	"CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications(created_at DESC);",
 ];
 
 const migrateDatabase = async (database: SQLiteDatabase): Promise<void> => {

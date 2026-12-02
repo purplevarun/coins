@@ -4,6 +4,7 @@ import appConstants from "@/constants/appConstants";
 import { migrateDatabase } from "@/database/migrations";
 import SCHEMA_SQL from "@/database/schema";
 import AppError from "@/errors/AppError";
+import settingsService from "@/services/settingsService";
 import type DatabaseCountRow from "@/types/DatabaseCountRow";
 import type DatabaseIntegrityResult from "@/types/DatabaseIntegrityResult";
 import type SqliteTableRow from "@/types/SqliteTableRow";
@@ -73,6 +74,7 @@ const exportBackup = async (database: SQLiteDatabase): Promise<void> => {
 		mimeType: BACKUP_MIME_TYPE,
 		dialogTitle: "Export Purplecoins backup",
 	});
+	await settingsService.updateLastBackupAt(database, Date.now());
 };
 
 const TEMP_RESTORE_DB_NAME = "restore-temp.db";

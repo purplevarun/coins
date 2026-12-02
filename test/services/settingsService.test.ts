@@ -170,6 +170,34 @@ describe("settingsService", () => {
 		);
 	});
 
+	it.each([
+		{ stored: null, expected: null },
+		{ stored: "abc", expected: null },
+		{ stored: "1764316800000", expected: 1764316800000 },
+	])(
+		"reads the last backup timestamp from $stored",
+		async ({ stored, expected }) => {
+			mocks.getSettingRow.mockResolvedValueOnce(stored);
+			expect(await settingsService.getLastBackupAt(database)).toBe(
+				expected,
+			);
+			expect(mocks.getSettingRow).toHaveBeenCalledWith(
+				database,
+				"last_backup_export_at",
+			);
+		},
+	);
+
+	it("updates the last backup timestamp", async () => {
+		await settingsService.updateLastBackupAt(database, 1764316800000);
+		expect(mocks.upsertSettingRow).toHaveBeenCalledWith(
+			database,
+			"last_backup_export_at",
+			"1764316800000",
+			new Date("2026-08-25T12:00:00.000Z").getTime(),
+		);
+	});
+
 	it("gets and updates default trip id", async () => {
 		mocks.getSettingRow.mockResolvedValueOnce(null);
 		expect(await settingsService.getDefaultTripId(database)).toBeNull();

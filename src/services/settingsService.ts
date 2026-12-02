@@ -10,6 +10,7 @@ const NATIVE_CURRENCY_KEY = "native_currency_display";
 const FY_START_MONTH_KEY = "fy_start_month";
 const DEFAULT_TRIP_ID_KEY = "default_trip_id";
 const DEFAULT_SOURCE_ID_KEY = "default_source_id";
+const LAST_BACKUP_EXPORT_AT_KEY = "last_backup_export_at";
 
 const updateThemeId = async (
 	database: SQLiteDatabase,
@@ -90,15 +91,37 @@ const updateDefaultSourceId = async (
 		Date.now(),
 	);
 
+const getLastBackupAt = async (
+	database: SQLiteDatabase,
+): Promise<number | null> => {
+	const value = await getSettingRow(database, LAST_BACKUP_EXPORT_AT_KEY);
+	if (value === null) return null;
+	const parsed = parseInt(value, 10);
+	return isNaN(parsed) ? null : parsed;
+};
+
+const updateLastBackupAt = async (
+	database: SQLiteDatabase,
+	backupAt: number,
+): Promise<void> =>
+	upsertSettingRow(
+		database,
+		LAST_BACKUP_EXPORT_AT_KEY,
+		String(backupAt),
+		Date.now(),
+	);
+
 const settingsService = {
 	getDefaultSourceId,
 	getDefaultTripId,
 	getFyStartMonth,
+	getLastBackupAt,
 	getNativeCurrencyDisplay,
 	getThemeId,
 	updateDefaultSourceId,
 	updateDefaultTripId,
 	updateFyStartMonth,
+	updateLastBackupAt,
 	updateNativeCurrencyDisplay,
 	updateThemeId,
 };

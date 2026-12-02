@@ -233,6 +233,35 @@ describe("migration baseline", () => {
 		).toEqual([{ key: "other.key" }]);
 	});
 
+	it("creates the notifications feed table on legacy databases", async () => {
+		const { database, sqlite } = createTestDatabase();
+		await database.execAsync(SCHEMA_SQL);
+		sqlite.exec("DROP TABLE notifications;");
+		await migrateDatabase(database);
+		await migrateDatabase(database);
+		expect(
+			sqlite
+				.prepare("SELECT * FROM notifications LIMIT 0")
+				.columns()
+				.map((column) => column.name),
+		).toEqual([
+			"id",
+			"kind",
+			"dedupe_key",
+			"title",
+			"body",
+			"created_at",
+			"read_at",
+		]);
+		expect(
+			sqlite
+				.prepare(
+					"SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_notifications_created';",
+				)
+				.get(),
+		).toEqual({ name: "idx_notifications_created" });
+	});
+
 	it("normalizes missing applicability on fresh schemas without SQL defaults", async () => {
 		const { database, sqlite } = createTestDatabase();
 		await database.execAsync(SCHEMA_SQL);

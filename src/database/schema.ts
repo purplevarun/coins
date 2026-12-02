@@ -147,6 +147,16 @@ CREATE TABLE IF NOT EXISTS settings (
 	updated_at INTEGER
 );
 
+CREATE TABLE IF NOT EXISTS notifications (
+	id TEXT,
+	kind TEXT,
+	dedupe_key TEXT,
+	title TEXT,
+	body TEXT,
+	created_at INTEGER,
+	read_at INTEGER
+);
+
 CREATE INDEX IF NOT EXISTS idx_transactions_date
 	ON transactions(transaction_at DESC);
 CREATE INDEX IF NOT EXISTS idx_transactions_created
@@ -165,6 +175,8 @@ CREATE INDEX IF NOT EXISTS idx_sector_categories_sector
 	ON sector_categories(sector_id);
 CREATE INDEX IF NOT EXISTS idx_sector_categories_category
 	ON sector_categories(category_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_created
+	ON notifications(created_at DESC);
 `;
 
 export default SCHEMA_SQL;
