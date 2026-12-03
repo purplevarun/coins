@@ -90,7 +90,7 @@ const SelectSheet = ({
 							style={styles.option}
 						>
 							<CustomText style={styles.optionText}>
-								None
+								{MESSAGES.COMPONENTS.NONE}
 							</CustomText>
 						</Pressable>
 					) : null}

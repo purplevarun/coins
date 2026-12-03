@@ -173,19 +173,16 @@ const SettingsScreen = ({
 		}
 	};
 
-	const tripOptions: readonly SelectOption[] = [
-		{ label: MESSAGES.SETTINGS.NONE, value: "" },
-		...trips.map((t) => ({ label: t.name, value: t.id })),
-	];
+	const tripOptions: readonly SelectOption[] = trips.map((t) => ({
+		label: t.name,
+		value: t.id,
+	}));
 
-	const sourceOptions: readonly SelectOption[] = [
-		{ label: MESSAGES.SETTINGS.NONE, value: "" },
-		...sources.map((source) => ({
-			label: source.name,
-			value: source.id,
-			description: source.currencyCode,
-		})),
-	];
+	const sourceOptions: readonly SelectOption[] = sources.map((source) => ({
+		label: source.name,
+		value: source.id,
+		description: source.currencyCode,
+	}));
 
 	const renderNotice = (scope: NoticeScope): React.JSX.Element | null => {
 		if (noticeScope !== scope) return null;

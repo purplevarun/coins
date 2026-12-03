@@ -330,8 +330,8 @@ describe("SettingsScreen", () => {
 					node.props.label === "Default source",
 			) as ReactElement<ComponentProps<typeof SelectField>>[];
 			expect(field?.props.value).toBe(initialSourceId ?? "");
+			expect(field?.props.isOptional).toBe(true);
 			expect(field?.props.options).toEqual([
-				{ label: "None", value: "" },
 				{ label: "Cash", value: defaultSourceId, description: "INR" },
 			]);
 			field?.props.onChange(selectedSourceId);
@@ -347,7 +347,7 @@ describe("SettingsScreen", () => {
 		},
 	);
 
-	it("offers only None when no sources are available", async () => {
+	it("offers no options when no sources are available", async () => {
 		serviceMocks.getSources.mockResolvedValue([]);
 		serviceMocks.getDefaultSourceId.mockResolvedValue(null);
 		const renderScreen = SettingsScreen as (props: unknown) => ReactElement;
@@ -361,7 +361,8 @@ describe("SettingsScreen", () => {
 				node.props.label === "Default source",
 		) as ReactElement<ComponentProps<typeof SelectField>>[];
 		expect(field?.props.value).toBe("");
-		expect(field?.props.options).toEqual([{ label: "None", value: "" }]);
+		expect(field?.props.isOptional).toBe(true);
+		expect(field?.props.options).toEqual([]);
 	});
 
 	it.each(["load", "save"] as const)(
@@ -613,13 +614,10 @@ describe("SettingsScreen", () => {
 			tree,
 			(node) => node?.props?.label === "Default trip",
 		)[0];
-		expect(defaultTripSelect?.props?.options).toEqual(
-			expect.arrayContaining([
-				expect.objectContaining({ value: "" }),
-				expect.objectContaining({ value: "trip1" }),
-				expect.objectContaining({ value: "trip2" }),
-			]),
-		);
+		expect(defaultTripSelect?.props?.options).toEqual([
+			expect.objectContaining({ value: "trip1" }),
+			expect.objectContaining({ value: "trip2" }),
+		]);
 	});
 
 	it("covers FY-end fallback label", async () => {
