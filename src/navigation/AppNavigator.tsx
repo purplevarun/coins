@@ -84,6 +84,7 @@ const AppNavigator = (): React.JSX.Element => {
 								fontFamily: FONT_FAMILY,
 								fontSize: FONT_SIZE.S20,
 								fontWeight: FONT_WEIGHT.HEAVY,
+								includeFontPadding: false,
 							}}
 						>
 							{children}

@@ -89,7 +89,7 @@ const MarqueeText = ({
 								event.nativeEvent.layout.width,
 							)
 						}
-						style={[styles.text, style]}
+						style={style}
 						{...props}
 					>
 						{children}
@@ -110,9 +110,6 @@ const styles = StyleSheet.create({
 	centeredTrack: {
 		flexGrow: FLEX.FILL,
 		justifyContent: ALIGN.CENTER,
-	},
-	text: {
-		includeFontPadding: false,
 	},
 	track: {
 		flexDirection: FLEX.ROW,
