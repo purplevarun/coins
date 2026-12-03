@@ -137,7 +137,11 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 							size={24}
 						/>
 					</View>
-					<MarqueeText style={styles.tileTitle}>
+					<MarqueeText
+						containerStyle={styles.tileTitleBox}
+						isCentered
+						style={styles.tileTitle}
+					>
 						{tile.label}
 					</MarqueeText>
 				</View>
@@ -223,6 +227,10 @@ const themedStyles = createThemedStyles((COLORS) =>
 			fontSize: FONT_SIZE.S15,
 			fontWeight: FONT_WEIGHT.BLACK,
 			textAlign: ALIGN.CENTER,
+		},
+		tileTitleBox: {
+			flex: 0,
+			alignSelf: FLEX.STRETCH,
 		},
 	}),
 );
