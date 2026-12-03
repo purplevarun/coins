@@ -161,6 +161,16 @@ const ANOMALY = {
 	title: "Unusually large expense",
 };
 
+const BUDGET = {
+	body: "Chai is at 85% of its monthly budget.",
+	created_at: 1_700_000_060_000,
+	dedupe_key: "insight:daily:1",
+	id: "n4",
+	kind: "budget",
+	read_at: null,
+	title: "Budget watch",
+};
+
 const renderScreen = async (
 	notifications: any[] = [],
 	error = "",
@@ -240,6 +250,14 @@ describe("NotificationsScreen", () => {
 			findByPredicate(
 				anomaly,
 				(node) => node?.props?.name === "alert-circle-outline",
+			),
+		).toHaveLength(1);
+
+		const budget = list.renderItem({ item: BUDGET });
+		expect(
+			findByPredicate(
+				budget,
+				(node) => node?.props?.name === "wallet-outline",
 			),
 		).toHaveLength(1);
 	});

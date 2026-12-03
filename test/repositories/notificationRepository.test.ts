@@ -13,8 +13,10 @@ const {
 	deleteNotificationsBeforeRow,
 	getAnomalyCandidateRows,
 	getAnomalySampleRows,
+	getBusiestSpendDayRow,
 	getDebitTotalRow,
 	getLargestExpenseRow,
+	getMonthTransactionCountRow,
 	getNotificationRows,
 	getTopCategoryRow,
 	insertNotificationRow,
@@ -354,5 +356,45 @@ describe("notificationRepository", () => {
 		expect(
 			await getLargestExpenseRow(testDatabase.database, 0, 100),
 		).toBeNull();
+		expect(
+			await getBusiestSpendDayRow(testDatabase.database, 0, 100),
+		).toBeNull();
+		expect(
+			await getMonthTransactionCountRow(testDatabase.database, 0, 100),
+		).toMatchObject({ count: 0 });
+	});
+
+	it("buckets the busiest spend day and counts month transactions", async () => {
+		await seedSource(testDatabase, "s1");
+		await seedCategory(testDatabase, "c1", "Food");
+		const dayOne = new Date("2026-11-10T10:00:00").getTime();
+		const dayTwo = new Date("2026-11-11T10:00:00").getTime();
+		for (const amount of ["100", "150"])
+			await seedDebit(testDatabase, {
+				categoryId: "c1",
+				sourceId: "s1",
+				amount,
+				transactionAt: dayOne,
+			});
+		await seedDebit(testDatabase, {
+			categoryId: "c1",
+			sourceId: "s1",
+			amount: "400",
+			transactionAt: dayTwo,
+		});
+		expect(
+			await getBusiestSpendDayRow(
+				testDatabase.database,
+				dayOne - 1_000,
+				dayTwo + 1_000,
+			),
+		).toMatchObject({ total: 400 });
+		expect(
+			await getMonthTransactionCountRow(
+				testDatabase.database,
+				dayOne - 1_000,
+				dayTwo + 1_000,
+			),
+		).toMatchObject({ count: 3 });
 	});
 });

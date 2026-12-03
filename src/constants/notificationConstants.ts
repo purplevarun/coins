@@ -11,7 +11,12 @@ const BACKUP_NUDGE_HOUR = 10;
 const BACKUP_TITLE = "Export now?";
 const BUDGET_USAGE_PERCENT = 80;
 const FEED_LIMIT = 50;
-const INSIGHT_TITLE = "Did you know?";
+const INSIGHT_BUDGET_TITLE = "Budget watch";
+const INSIGHT_COUNT_TITLE = "Paper trail";
+const INSIGHT_DAY_TITLE = "Peak spending day";
+const INSIGHT_LARGEST_TITLE = "Biggest expense";
+const INSIGHT_MOM_TITLE = "Month so far";
+const INSIGHT_TOP_TITLE = "Where the money went";
 const IST_OFFSET_MINUTES = 330;
 const PRUNE_DAYS = 90;
 
@@ -28,7 +33,12 @@ const notificationConstants = {
 	BACKUP_TITLE,
 	BUDGET_USAGE_PERCENT,
 	FEED_LIMIT,
-	INSIGHT_TITLE,
+	INSIGHT_BUDGET_TITLE,
+	INSIGHT_COUNT_TITLE,
+	INSIGHT_DAY_TITLE,
+	INSIGHT_LARGEST_TITLE,
+	INSIGHT_MOM_TITLE,
+	INSIGHT_TOP_TITLE,
 	IST_OFFSET_MINUTES,
 	PRUNE_DAYS,
 };

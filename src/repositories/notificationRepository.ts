@@ -6,6 +6,7 @@ import type NotificationIdRow from "@/types/NotificationIdRow";
 import type NotificationInsert from "@/types/NotificationInsert";
 import type NotificationLargestExpenseRow from "@/types/NotificationLargestExpenseRow";
 import type NotificationRow from "@/types/NotificationRow";
+import type NotificationSpendDayRow from "@/types/NotificationSpendDayRow";
 import type NotificationTopCategoryRow from "@/types/NotificationTopCategoryRow";
 import type { SQLiteDatabase } from "expo-sqlite";
 
@@ -165,6 +166,36 @@ const getDebitTotalRow = async (
 		end,
 	);
 
+const getBusiestSpendDayRow = async (
+	database: SQLiteDatabase,
+	start: number,
+	end: number,
+): Promise<NotificationSpendDayRow | null> =>
+	database.getFirstAsync<NotificationSpendDayRow>(
+		`SELECT strftime('%Y-%m-%d', t.transaction_at / 1000, 'unixepoch', 'localtime') AS day,
+			SUM(CAST(i.amount AS REAL)) AS total
+		FROM transaction_items i
+		${APPLICABLE_DEBIT_JOIN}
+		WHERE t.transaction_at BETWEEN ? AND ?
+		GROUP BY day ORDER BY total DESC LIMIT 1;`,
+		start,
+		end,
+	);
+
+const getMonthTransactionCountRow = async (
+	database: SQLiteDatabase,
+	start: number,
+	end: number,
+): Promise<NotificationCountRow | null> =>
+	database.getFirstAsync<NotificationCountRow>(
+		`SELECT COUNT(*) AS count
+		FROM transactions t
+		WHERE COALESCE(t.is_applicable, 1) = 1
+			AND t.transaction_at BETWEEN ? AND ?;`,
+		start,
+		end,
+	);
+
 const getLargestExpenseRow = async (
 	database: SQLiteDatabase,
 	start: number,
@@ -188,8 +219,10 @@ const notificationRepository = {
 	deleteNotificationsBeforeRow,
 	getAnomalyCandidateRows,
 	getAnomalySampleRows,
+	getBusiestSpendDayRow,
 	getDebitTotalRow,
 	getLargestExpenseRow,
+	getMonthTransactionCountRow,
 	getNotificationRows,
 	getTopCategoryRow,
 	insertNotificationRow,

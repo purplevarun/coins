@@ -42,12 +42,14 @@ const { formatDateTime } = dateUtils;
 const KIND_ICON: Readonly<Record<NotificationKind, IconName>> = {
 	anomaly: "alert-circle-outline",
 	backup: "cloud-upload-outline",
+	budget: "wallet-outline",
 	insight: "bulb-outline",
 };
 
 const KIND_COLOR: Readonly<Record<NotificationKind, keyof ThemeColors>> = {
 	anomaly: "warning",
 	backup: "blue",
+	budget: "warning",
 	insight: "primaryBright",
 };
 

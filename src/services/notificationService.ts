@@ -25,7 +25,12 @@ const {
 	BACKUP_TITLE,
 	BUDGET_USAGE_PERCENT,
 	FEED_LIMIT,
-	INSIGHT_TITLE,
+	INSIGHT_BUDGET_TITLE,
+	INSIGHT_COUNT_TITLE,
+	INSIGHT_DAY_TITLE,
+	INSIGHT_LARGEST_TITLE,
+	INSIGHT_MOM_TITLE,
+	INSIGHT_TOP_TITLE,
 	IST_OFFSET_MINUTES,
 	PRUNE_DAYS,
 } = notificationConstants;
@@ -36,8 +41,10 @@ const {
 	deleteNotificationsBeforeRow,
 	getAnomalyCandidateRows,
 	getAnomalySampleRows,
+	getBusiestSpendDayRow,
 	getDebitTotalRow,
 	getLargestExpenseRow,
+	getMonthTransactionCountRow,
 	getNotificationRows,
 	getTopCategoryRow,
 	insertNotificationRow,
@@ -47,7 +54,7 @@ const {
 const { getAnalysisSummary } = analysisService;
 const { getBudgets } = budgetService;
 const { getLastBackupAt } = settingsService;
-const { getAnalysisDateRange, shiftAnalysisAnchor } = dateUtils;
+const { formatDate, getAnalysisDateRange, shiftAnalysisAnchor } = dateUtils;
 const {
 	compareMoney,
 	formatMoney,
@@ -155,41 +162,74 @@ const generateInsights = async (
 		"MONTH",
 		shiftAnalysisAnchor("MONTH", now, -1),
 	);
-	const [topCategory, monthTotal, previousTotal, largest, budgets, summary] =
-		await Promise.all([
-			getTopCategoryRow(database, monthRange.start, monthRange.end),
-			getDebitTotalRow(database, monthRange.start, monthRange.end),
-			getDebitTotalRow(database, previousRange.start, previousRange.end),
-			getLargestExpenseRow(database, monthRange.start, monthRange.end),
-			getBudgets(database),
-			getAnalysisSummary(database, {
-				dateRange: monthRange,
-				isNativeCurrency: false,
-			}),
-		]);
-	const bodies: string[] = [];
+	const [
+		topCategory,
+		monthTotal,
+		previousTotal,
+		largest,
+		budgets,
+		summary,
+		busiestDay,
+		monthCount,
+	] = await Promise.all([
+		getTopCategoryRow(database, monthRange.start, monthRange.end),
+		getDebitTotalRow(database, monthRange.start, monthRange.end),
+		getDebitTotalRow(database, previousRange.start, previousRange.end),
+		getLargestExpenseRow(database, monthRange.start, monthRange.end),
+		getBudgets(database),
+		getAnalysisSummary(database, {
+			dateRange: monthRange,
+			isNativeCurrency: false,
+		}),
+		getBusiestSpendDayRow(database, monthRange.start, monthRange.end),
+		getMonthTransactionCountRow(database, monthRange.start, monthRange.end),
+	]);
+	const insights: Omit<
+		NotificationInsert,
+		"createdAt" | "dedupeKey" | "id"
+	>[] = [];
 	if (topCategory && monthTotal?.total) {
-		bodies.push(
-			`${topCategory.name} is your biggest category this month — ${formatMoneyPercentage(String(topCategory.total), String(monthTotal.total))} of your spend.`,
-		);
+		insights.push({
+			body: `${topCategory.name} is your biggest category this month — ${formatMoneyPercentage(String(topCategory.total), String(monthTotal.total))} of your spend.`,
+			kind: "insight",
+			title: INSIGHT_TOP_TITLE,
+		});
 	}
 	if (monthTotal?.total && previousTotal?.total) {
 		const delta = Math.round(
 			((monthTotal.total - previousTotal.total) / previousTotal.total) *
 				100,
 		);
-		bodies.push(
-			`You've spent ${formatMoney(monthTotal.total.toFixed(2), DEFAULT_CURRENCY_CODE)} so far this month — ${Math.abs(delta)}% ${delta >= 0 ? "more" : "less"} than all of last month.`,
-		);
+		insights.push({
+			body: `You've spent ${formatMoney(monthTotal.total.toFixed(2), DEFAULT_CURRENCY_CODE)} so far this month — ${Math.abs(delta)}% ${delta >= 0 ? "more" : "less"} than all of last month.`,
+			kind: "insight",
+			title: INSIGHT_MOM_TITLE,
+		});
 	}
 	if (largest) {
 		const reasonSuffix =
 			largest.reason && largest.reason !== largest.name
 				? ` (${largest.reason})`
 				: "";
-		bodies.push(
-			`Your biggest expense this month was ${formatMoney(largest.amount, DEFAULT_CURRENCY_CODE)} on ${largest.name}${reasonSuffix}.`,
-		);
+		insights.push({
+			body: `Your biggest expense this month was ${formatMoney(largest.amount, DEFAULT_CURRENCY_CODE)} on ${largest.name}${reasonSuffix}.`,
+			kind: "insight",
+			title: INSIGHT_LARGEST_TITLE,
+		});
+	}
+	if (busiestDay?.total) {
+		insights.push({
+			body: `${formatDate(new Date(`${busiestDay.day}T00:00:00`).getTime())} was your biggest spending day — ${formatMoney(busiestDay.total.toFixed(2), DEFAULT_CURRENCY_CODE)} spent.`,
+			kind: "insight",
+			title: INSIGHT_DAY_TITLE,
+		});
+	}
+	if (monthCount?.count) {
+		insights.push({
+			body: `You've logged ${monthCount.count} transactions so far this month.`,
+			kind: "insight",
+			title: INSIGHT_COUNT_TITLE,
+		});
 	}
 	for (const budget of budgets) {
 		if (budget.period !== "MONTHLY") continue;
@@ -214,23 +254,19 @@ const generateInsights = async (
 				Math.max(Number(budget.amount), 1)) *
 			100;
 		if (usage < BUDGET_USAGE_PERCENT) continue;
-		bodies.push(
-			`${budget.categoryName} is at ${Math.round(usage)}% of its monthly budget — ${formatMoney(spent, DEFAULT_CURRENCY_CODE)} of ${formatMoney(budget.amount, DEFAULT_CURRENCY_CODE)}.`,
-		);
+		insights.push({
+			body: `${budget.categoryName} is at ${Math.round(usage)}% of its monthly budget — ${formatMoney(spent, DEFAULT_CURRENCY_CODE)} of ${formatMoney(budget.amount, DEFAULT_CURRENCY_CODE)}.`,
+			kind: "budget",
+			title: INSIGHT_BUDGET_TITLE,
+		});
 	}
-	if (!bodies.length) return;
-	const body = bodies
-		.slice(Math.floor(now.getTime() / MILLISECONDS_PER_DAY) % bodies.length)
-		.slice(0, 1)
-		.join("");
+	const insight = insights.slice(
+		Math.floor(now.getTime() / MILLISECONDS_PER_DAY) % insights.length,
+	)[0];
+	if (!insight) return;
 	await insert(
 		database,
-		{
-			body,
-			dedupeKey: `insight:daily:${dayKey}`,
-			kind: "insight",
-			title: INSIGHT_TITLE,
-		},
+		{ ...insight, dedupeKey: `insight:daily:${dayKey}` },
 		now,
 	);
 };
