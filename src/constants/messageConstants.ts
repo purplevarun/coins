@@ -64,9 +64,11 @@ const FINANCIAL_METRICS = {
 } as const;
 
 const NOTIFICATIONS = {
+	CLEAR_ALL: "Clear all",
+	CLEAR_ALL_MESSAGE: "This removes every notification.",
+	CLEAR_ALL_TITLE: "Clear all notifications?",
 	EMPTY_MESSAGE: "Backup reminders, anomalies and insights show up here.",
 	EMPTY_TITLE: "All caught up",
-	MARK_ALL_READ: "Mark all read",
 	TITLE: "Notifications",
 } as const;
 

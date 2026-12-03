@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import GlassCard from "@/components/GlassCard";
-import HeaderIconButton from "@/components/HeaderIconButton";
+import Header from "@/components/Header";
 import ScreenContainer from "@/components/ScreenContainer";
 import MESSAGES from "@/constants/messageConstants";
 import styleConstants from "@/constants/styleConstants";
@@ -20,17 +20,8 @@ import type HomeTile from "@/types/HomeTile";
 import createThemedStyles from "@/utils/createThemedStyles";
 import runAfterRender from "@/utils/runAfterRender";
 import type { ViewStyle } from "react-native";
-const {
-	ALIGN,
-	FLEX,
-	FONT_SIZE,
-	FONT_WEIGHT,
-	LETTER_SPACING,
-	RADIUS,
-	SCALE,
-	SIZES,
-	SPACING,
-} = styleConstants;
+const { ALIGN, FLEX, FONT_SIZE, FONT_WEIGHT, RADIUS, SCALE, SIZES, SPACING } =
+	styleConstants;
 
 const getPressableScaleStyle = (
 	pressed: boolean,
@@ -173,46 +164,16 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 				style={styles.safeArea}
 			>
 				<ScreenContainer isScrollable={false}>
-					<View style={styles.header}>
-						<CustomText style={styles.appName}>
-							Purple
-							<CustomText style={styles.appNameAccent}>
-								coins
-							</CustomText>
-						</CustomText>
-						<View style={styles.headerActions}>
-							<HeaderIconButton
-								accessibilityLabel={MESSAGES.COMMON.SEARCH}
-								icon="search-outline"
-								onPress={() =>
-									navigation.navigate("GlobalSearch")
-								}
-							/>
-							<View>
-								<HeaderIconButton
-									accessibilityLabel={
-										MESSAGES.NOTIFICATIONS.TITLE
-									}
-									icon="notifications-outline"
-									onPress={() =>
-										navigation.navigate("Notifications")
-									}
-								/>
-								{unreadCount > 0 ? (
-									<View style={styles.badge}>
-										<CustomText style={styles.badgeText}>
-											{unreadCount}
-										</CustomText>
-									</View>
-								) : null}
-							</View>
-							<HeaderIconButton
-								accessibilityLabel={MESSAGES.HOME.SETTINGS}
-								icon="settings-outline"
-								onPress={() => navigation.navigate("Settings")}
-							/>
-						</View>
-					</View>
+					<Header
+						unreadCount={unreadCount}
+						onPressNotifications={() =>
+							navigation.navigate("Notifications")
+						}
+						onPressSearch={() =>
+							navigation.navigate("GlobalSearch")
+						}
+						onPressSettings={() => navigation.navigate("Settings")}
+					/>
 					<View style={styles.grid}>
 						{tileRows.map((row, rowIndex) => (
 							<View key={rowIndex} style={styles.row}>
@@ -233,45 +194,6 @@ const themedStyles = createThemedStyles((COLORS) =>
 		},
 		safeArea: {
 			flex: FLEX.FILL,
-		},
-		header: {
-			marginTop: SPACING.N6,
-			marginBottom: SPACING.S8,
-			flexDirection: FLEX.ROW,
-			alignItems: ALIGN.CENTER,
-			justifyContent: ALIGN.SPACE_BETWEEN,
-			gap: SPACING.S12,
-		},
-		appName: {
-			color: COLORS.text,
-			fontSize: FONT_SIZE.S36,
-			fontWeight: FONT_WEIGHT.BLACK,
-			letterSpacing: LETTER_SPACING.NONE,
-		},
-		appNameAccent: {
-			color: COLORS.primary,
-		},
-		headerActions: {
-			flexDirection: FLEX.ROW,
-			flexShrink: FLEX.NONE,
-			gap: SPACING.S8,
-		},
-		badge: {
-			position: "absolute",
-			top: SPACING.N2,
-			right: SPACING.N2,
-			minWidth: SIZES.S16,
-			height: SIZES.S16,
-			borderRadius: RADIUS.PILL,
-			backgroundColor: COLORS.danger,
-			alignItems: ALIGN.CENTER,
-			justifyContent: ALIGN.CENTER,
-			paddingHorizontal: SPACING.S4,
-		},
-		badgeText: {
-			color: COLORS.text,
-			fontSize: FONT_SIZE.S10,
-			fontWeight: FONT_WEIGHT.BOLD,
 		},
 		grid: {
 			flex: FLEX.FILL,

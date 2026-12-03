@@ -70,6 +70,19 @@ const markAllNotificationsReadRow = async (
 	);
 };
 
+const deleteNotificationRow = async (
+	database: SQLiteDatabase,
+	id: string,
+): Promise<void> => {
+	await database.runAsync("DELETE FROM notifications WHERE id = ?;", id);
+};
+
+const deleteAllNotificationRows = async (
+	database: SQLiteDatabase,
+): Promise<void> => {
+	await database.runAsync("DELETE FROM notifications;");
+};
+
 const deleteNotificationsBeforeRow = async (
 	database: SQLiteDatabase,
 	createdBefore: number,
@@ -170,6 +183,8 @@ const getLargestExpenseRow = async (
 
 const notificationRepository = {
 	countUnreadNotificationRows,
+	deleteAllNotificationRows,
+	deleteNotificationRow,
 	deleteNotificationsBeforeRow,
 	getAnomalyCandidateRows,
 	getAnomalySampleRows,

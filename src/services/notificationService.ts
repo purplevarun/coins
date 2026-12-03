@@ -31,6 +31,8 @@ const {
 } = notificationConstants;
 const {
 	countUnreadNotificationRows,
+	deleteAllNotificationRows,
+	deleteNotificationRow,
 	deleteNotificationsBeforeRow,
 	getAnomalyCandidateRows,
 	getAnomalySampleRows,
@@ -147,7 +149,7 @@ const generateInsights = async (
 	database: SQLiteDatabase,
 	now: Date,
 ): Promise<void> => {
-	const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+	const dayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 	const monthRange = getAnalysisDateRange("MONTH", now);
 	const previousRange = getAnalysisDateRange(
 		"MONTH",
@@ -165,16 +167,10 @@ const generateInsights = async (
 				isNativeCurrency: false,
 			}),
 		]);
+	const bodies: string[] = [];
 	if (topCategory && monthTotal?.total) {
-		await insert(
-			database,
-			{
-				body: `${topCategory.name} is your biggest category this month — ${formatMoneyPercentage(String(topCategory.total), String(monthTotal.total))} of your spend.`,
-				dedupeKey: `insight:top:${monthKey}`,
-				kind: "insight",
-				title: INSIGHT_TITLE,
-			},
-			now,
+		bodies.push(
+			`${topCategory.name} is your biggest category this month — ${formatMoneyPercentage(String(topCategory.total), String(monthTotal.total))} of your spend.`,
 		);
 	}
 	if (monthTotal?.total && previousTotal?.total) {
@@ -182,15 +178,8 @@ const generateInsights = async (
 			((monthTotal.total - previousTotal.total) / previousTotal.total) *
 				100,
 		);
-		await insert(
-			database,
-			{
-				body: `You've spent ${formatMoney(monthTotal.total.toFixed(2), DEFAULT_CURRENCY_CODE)} so far this month — ${Math.abs(delta)}% ${delta >= 0 ? "more" : "less"} than all of last month.`,
-				dedupeKey: `insight:mom:${monthKey}`,
-				kind: "insight",
-				title: INSIGHT_TITLE,
-			},
-			now,
+		bodies.push(
+			`You've spent ${formatMoney(monthTotal.total.toFixed(2), DEFAULT_CURRENCY_CODE)} so far this month — ${Math.abs(delta)}% ${delta >= 0 ? "more" : "less"} than all of last month.`,
 		);
 	}
 	if (largest) {
@@ -198,15 +187,8 @@ const generateInsights = async (
 			largest.reason && largest.reason !== largest.name
 				? ` (${largest.reason})`
 				: "";
-		await insert(
-			database,
-			{
-				body: `Your biggest expense this month was ${formatMoney(largest.amount, DEFAULT_CURRENCY_CODE)} on ${largest.name}${reasonSuffix}.`,
-				dedupeKey: `insight:largest:${monthKey}`,
-				kind: "insight",
-				title: INSIGHT_TITLE,
-			},
-			now,
+		bodies.push(
+			`Your biggest expense this month was ${formatMoney(largest.amount, DEFAULT_CURRENCY_CODE)} on ${largest.name}${reasonSuffix}.`,
 		);
 	}
 	for (const budget of budgets) {
@@ -232,17 +214,25 @@ const generateInsights = async (
 				Math.max(Number(budget.amount), 1)) *
 			100;
 		if (usage < BUDGET_USAGE_PERCENT) continue;
-		await insert(
-			database,
-			{
-				body: `${budget.categoryName} is at ${Math.round(usage)}% of its monthly budget — ${formatMoney(spent, DEFAULT_CURRENCY_CODE)} of ${formatMoney(budget.amount, DEFAULT_CURRENCY_CODE)}.`,
-				dedupeKey: `insight:budget:${budget.id}:${monthKey}`,
-				kind: "insight",
-				title: INSIGHT_TITLE,
-			},
-			now,
+		bodies.push(
+			`${budget.categoryName} is at ${Math.round(usage)}% of its monthly budget — ${formatMoney(spent, DEFAULT_CURRENCY_CODE)} of ${formatMoney(budget.amount, DEFAULT_CURRENCY_CODE)}.`,
 		);
 	}
+	if (!bodies.length) return;
+	const body = bodies
+		.slice(Math.floor(now.getTime() / MILLISECONDS_PER_DAY) % bodies.length)
+		.slice(0, 1)
+		.join("");
+	await insert(
+		database,
+		{
+			body,
+			dedupeKey: `insight:daily:${dayKey}`,
+			kind: "insight",
+			title: INSIGHT_TITLE,
+		},
+		now,
+	);
 };
 
 const generateNotifications = async (
@@ -272,7 +262,17 @@ const markRead = async (database: SQLiteDatabase, id: string): Promise<void> =>
 const markAllRead = async (database: SQLiteDatabase): Promise<void> =>
 	markAllNotificationsReadRow(database, Date.now());
 
+const clearNotification = async (
+	database: SQLiteDatabase,
+	id: string,
+): Promise<void> => deleteNotificationRow(database, id);
+
+const clearAllNotifications = async (database: SQLiteDatabase): Promise<void> =>
+	deleteAllNotificationRows(database);
+
 const notificationService = {
+	clearAllNotifications,
+	clearNotification,
 	generateNotifications,
 	getNotifications,
 	getUnreadCount,

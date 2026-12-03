@@ -8,6 +8,7 @@ import {
 	useState,
 } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { Swipeable } from "react-native-gesture-handler";
 
 import CustomText from "@/components/CustomText";
 import EmptyState from "@/components/EmptyState";
@@ -18,6 +19,7 @@ import Notice from "@/components/Notice";
 import ScreenList from "@/components/ScreenList";
 import MESSAGES from "@/constants/messageConstants";
 import styleConstants from "@/constants/styleConstants";
+import useAppDialog from "@/hooks/useAppDialog";
 import useDatabaseContext from "@/hooks/useDatabaseContext";
 import useTheme from "@/hooks/useTheme";
 import useThemedStyles from "@/hooks/useThemedStyles";
@@ -33,7 +35,8 @@ import dateUtils from "@/utils/date";
 import getErrorMessage from "@/utils/error";
 import runAfterRender from "@/utils/runAfterRender";
 
-const { getNotifications, markAllRead, markRead } = notificationService;
+const { clearAllNotifications, clearNotification, getNotifications, markRead } =
+	notificationService;
 const { formatDateTime } = dateUtils;
 
 const KIND_ICON: Readonly<Record<NotificationKind, IconName>> = {
@@ -54,6 +57,7 @@ const NotificationsScreen = ({
 	const { colors: COLORS } = useTheme();
 	const styles = useThemedStyles(themedStyles);
 	const { database, dataVersion, refreshData } = useDatabaseContext();
+	const dialog = useAppDialog();
 	const [notifications, setNotifications] = useState<
 		readonly NotificationRow[]
 	>([]);
@@ -76,7 +80,7 @@ const NotificationsScreen = ({
 		[dataVersion, getScreenData],
 	);
 
-	const hasUnread = notifications.some((row) => row.read_at === null);
+	const hasNotifications = notifications.length > 0;
 
 	const onPressNotification = useCallback(
 		async (id: string): Promise<void> => {
@@ -91,78 +95,118 @@ const NotificationsScreen = ({
 		[database, getScreenData, refreshData],
 	);
 
-	const onPressMarkAllRead = useCallback(async (): Promise<void> => {
-		try {
-			await markAllRead(database);
-			await getScreenData();
-			refreshData();
-		} catch (caughtError: unknown) {
-			setError(getErrorMessage(caughtError));
-		}
-	}, [database, getScreenData, refreshData]);
+	const onClearNotification = useCallback(
+		async (id: string): Promise<void> => {
+			try {
+				await clearNotification(database, id);
+				await getScreenData();
+				refreshData();
+			} catch (caughtError: unknown) {
+				setError(getErrorMessage(caughtError));
+			}
+		},
+		[database, getScreenData, refreshData],
+	);
+
+	const onPressClearAll = useCallback((): void => {
+		dialog.confirm({
+			title: MESSAGES.NOTIFICATIONS.CLEAR_ALL_TITLE,
+			message: MESSAGES.NOTIFICATIONS.CLEAR_ALL_MESSAGE,
+			confirmLabel: MESSAGES.NOTIFICATIONS.CLEAR_ALL,
+			variant: "danger",
+			onConfirm: () => {
+				const processClear = async (): Promise<void> => {
+					try {
+						await clearAllNotifications(database);
+						await getScreenData();
+						refreshData();
+					} catch (caughtError: unknown) {
+						setError(getErrorMessage(caughtError));
+					}
+				};
+				void processClear();
+			},
+		});
+	}, [database, dialog, getScreenData, refreshData]);
 
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerRight: () => (
 				<HeaderIconButton
-					accessibilityLabel={MESSAGES.NOTIFICATIONS.MARK_ALL_READ}
+					accessibilityLabel={MESSAGES.NOTIFICATIONS.CLEAR_ALL}
 					icon="checkmark-done-outline"
-					isDisabled={!hasUnread}
-					onPress={() => {
-						void onPressMarkAllRead();
-					}}
+					isDisabled={!hasNotifications}
+					onPress={onPressClearAll}
 				/>
 			),
 		});
-	}, [navigation, hasUnread, onPressMarkAllRead]);
+	}, [navigation, hasNotifications, onPressClearAll]);
 
 	const renderNotification = useCallback(
 		({ item }: ListItemProps<NotificationRow>): React.JSX.Element => {
 			const unread = item.read_at === null;
 			return (
-				<Pressable
-					accessibilityRole="button"
-					onPress={() => {
-						void onPressNotification(item.id);
+				<Swipeable
+					renderLeftActions={() => (
+						<View style={styles.swipeAction}>
+							<Ionicons
+								color={COLORS.text}
+								name="trash-outline"
+								size={22}
+							/>
+						</View>
+					)}
+					onSwipeableOpen={(direction) => {
+						if (direction === "left")
+							void onClearNotification(item.id);
 					}}
 				>
-					<GlassCard>
-						<View style={styles.row}>
-							<View style={styles.iconBox}>
-								<Ionicons
-									color={COLORS[KIND_COLOR[item.kind]]}
-									name={KIND_ICON[item.kind]}
-									size={22}
-								/>
+					<Pressable
+						accessibilityRole="button"
+						onPress={() => {
+							void onPressNotification(item.id);
+						}}
+					>
+						<GlassCard>
+							<View style={styles.row}>
+								<View style={styles.iconBox}>
+									<Ionicons
+										color={COLORS[KIND_COLOR[item.kind]]}
+										name={KIND_ICON[item.kind]}
+										size={22}
+									/>
+								</View>
+								<View style={styles.details}>
+									<CustomText
+										style={[
+											styles.title,
+											!unread && styles.read,
+										]}
+									>
+										{item.title}
+									</CustomText>
+									<CustomText
+										style={[
+											styles.body,
+											!unread && styles.read,
+										]}
+									>
+										{item.body}
+									</CustomText>
+									<CustomText style={styles.meta}>
+										{formatDateTime(item.created_at)}
+									</CustomText>
+								</View>
+								{unread ? (
+									<View style={styles.unreadDot} />
+								) : null}
 							</View>
-							<View style={styles.details}>
-								<CustomText
-									style={[
-										styles.title,
-										!unread && styles.read,
-									]}
-								>
-									{item.title}
-								</CustomText>
-								<CustomText
-									style={[
-										styles.body,
-										!unread && styles.read,
-									]}
-								>
-									{item.body}
-								</CustomText>
-								<CustomText style={styles.meta}>
-									{formatDateTime(item.created_at)}
-								</CustomText>
-							</View>
-							{unread ? <View style={styles.unreadDot} /> : null}
-						</View>
-					</GlassCard>
-				</Pressable>
+						</GlassCard>
+					</Pressable>
+				</Swipeable>
 			);
 		},
-		[COLORS, onPressNotification, styles],
+		[COLORS, onClearNotification, onPressNotification, styles],
 	);
 
 	const listHeader = useMemo(
@@ -245,6 +289,13 @@ const themedStyles = createThemedStyles((COLORS) =>
 			borderRadius: RADIUS.S4,
 			height: SIZES.S8,
 			width: SIZES.S8,
+		},
+		swipeAction: {
+			alignItems: ALIGN.CENTER,
+			backgroundColor: COLORS.danger,
+			borderRadius: RADIUS.S14,
+			justifyContent: ALIGN.CENTER,
+			width: SIZES.S64,
 		},
 	}),
 );

@@ -50,8 +50,8 @@ vi.mock("@/components/CustomText", () => ({
 vi.mock("@/components/GlassCard", () => ({
 	default: (props: any) => ({ type: "GlassCard", props }),
 }));
-vi.mock("@/components/HeaderIconButton", () => ({
-	default: (props: any) => ({ type: "HeaderIconButton", props }),
+vi.mock("@/components/Header", () => ({
+	default: (props: any) => ({ type: "Header", props }),
 }));
 vi.mock("@/components/ScreenContainer", () => ({
 	default: (props: any) => ({ type: "ScreenContainer", props }),
@@ -133,15 +133,13 @@ describe("HomeScreen", () => {
 			expect.arrayContaining([expect.anything()]),
 		);
 
-		const headerButtons = findByPredicate(
+		const header = findByPredicate(
 			tree,
-			(node) =>
-				typeof node?.props?.onPress === "function" &&
-				typeof node?.props?.accessibilityLabel === "string" &&
-				(Boolean(node.props.accessibilityLabel.includes("Search")) ||
-					node.props.accessibilityLabel === "Settings"),
-		);
-		headerButtons.forEach((button) => button.props.onPress());
+			(node) => typeof node?.props?.onPressNotifications === "function",
+		)[0];
+		header.props.onPressSearch();
+		header.props.onPressSettings();
+		header.props.onPressNotifications();
 
 		findByPredicate(
 			tree,
@@ -150,6 +148,7 @@ describe("HomeScreen", () => {
 
 		expect(navigation.navigate).toHaveBeenCalledWith("GlobalSearch");
 		expect(navigation.navigate).toHaveBeenCalledWith("Settings");
+		expect(navigation.navigate).toHaveBeenCalledWith("Notifications");
 		expect(navigation.navigate).toHaveBeenCalledWith("Transactions");
 		expect(navigation.navigate).toHaveBeenCalledWith("Sources");
 		expect(navigation.navigate).toHaveBeenCalledWith("Categories");
@@ -197,40 +196,29 @@ describe("HomeScreen", () => {
 		expect(getTileIconBackgroundColor("#123456")).toBe("#12345620");
 	});
 
-	it("shows the unread badge and opens notifications", async () => {
+	it("passes the unread count to the header", async () => {
 		const setUnreadCount = vi.fn();
 		reactMocks.useState.mockImplementation(() => [3, setUnreadCount]);
 		serviceMocks.getUnreadCount.mockResolvedValue(3);
-		const navigation = { navigate: vi.fn() };
-		const tree = HomeScreen({ navigation } as any);
+		const tree = HomeScreen({ navigation: { navigate: vi.fn() } } as any);
 		await flush();
 
 		expect(serviceMocks.getUnreadCount).toHaveBeenCalledWith({ id: "db" });
-
-		const badge = findByPredicate(
+		const header = findByPredicate(
 			tree,
-			(node) => node?.props?.children === 3,
-		);
-		expect(badge).toHaveLength(1);
-		expect(badge[0]?.props?.style?.fontSize).toBe(10);
-
-		const bell = findByPredicate(
-			tree,
-			(node) => node?.props?.icon === "notifications-outline",
+			(node) => typeof node?.props?.onPressNotifications === "function",
 		)[0];
-		expect(bell.props.accessibilityLabel).toBe("Notifications");
-		bell.props.onPress();
-		expect(navigation.navigate).toHaveBeenCalledWith("Notifications");
+		expect(header.props.unreadCount).toBe(3);
 	});
 
-	it("hides the badge when nothing is unread and survives count errors", async () => {
+	it("survives unread count errors", async () => {
 		serviceMocks.getUnreadCount.mockRejectedValueOnce(new Error("db gone"));
 		const tree = HomeScreen({ navigation: { navigate: vi.fn() } } as any);
 		await flush();
-		const badges = findByPredicate(
+		const header = findByPredicate(
 			tree,
-			(node) => node?.props?.style?.position === "absolute",
-		);
-		expect(badges).toHaveLength(0);
+			(node) => typeof node?.props?.onPressNotifications === "function",
+		)[0];
+		expect(header.props.unreadCount).toBe(0);
 	});
 });

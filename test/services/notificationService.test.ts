@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/utils/id", () => ({ default: () => randomUUID() }));
 
 const {
+	clearAllNotifications,
+	clearNotification,
 	generateNotifications,
 	getNotifications,
 	getUnreadCount,
@@ -317,12 +319,26 @@ describe("notificationService", () => {
 			});
 		};
 
-		it("writes top-category, month-over-month and largest-expense facts", async () => {
-			await seedMonthActivity();
-			await generateNotifications(testDatabase.database);
-			const bodies = (await getNotifications(testDatabase.database))
+		const generateForDays = async (days: number): Promise<void> => {
+			const start = new Date("2026-11-28T06:30:00.000Z").getTime();
+			for (let day = 0; day < days; day += 1) {
+				await generateNotifications(
+					testDatabase.database,
+					new Date(start + day * DAY),
+				);
+			}
+		};
+
+		const insightBodies = async (): Promise<readonly string[]> =>
+			(await getNotifications(testDatabase.database))
 				.filter((row) => row.kind === "insight")
 				.map((row) => row.body);
+
+		it("rotates one fresh insight per day across all known facts", async () => {
+			await seedMonthActivity();
+			await generateForDays(3);
+			const bodies = await insightBodies();
+			expect(bodies).toHaveLength(3);
 			expect(
 				bodies.some(
 					(body) => body.includes("Travel") && body.includes("%"),
@@ -343,6 +359,19 @@ describe("notificationService", () => {
 			).toBe(true);
 		});
 
+		it("dedupes within a day so rerunning adds nothing", async () => {
+			await seedMonthActivity();
+			const start = new Date("2026-11-28T06:30:00.000Z");
+			await generateNotifications(testDatabase.database, start);
+			await generateNotifications(testDatabase.database, start);
+			expect(await insightBodies()).toHaveLength(1);
+			await generateNotifications(
+				testDatabase.database,
+				new Date(start.getTime() + DAY),
+			);
+			expect(await insightBodies()).toHaveLength(2);
+		});
+
 		it("reports a smaller spend than last month", async () => {
 			await seedSource(testDatabase, "s1");
 			await seedCategory(testDatabase, "c1", "Food");
@@ -359,13 +388,8 @@ describe("notificationService", () => {
 				transactionAt: new Date("2026-10-10T12:00:00.000Z").getTime(),
 				reason: "", // empty reason exercises the no-reason branch
 			});
-			const bodies = (
-				await generateNotifications(testDatabase.database).then(() =>
-					getNotifications(testDatabase.database),
-				)
-			)
-				.filter((row) => row.kind === "insight")
-				.map((row) => row.body);
+			await generateForDays(3);
+			const bodies = await insightBodies();
 			expect(
 				bodies.some(
 					(body) => body.includes("75%") && body.includes("less"),
@@ -389,12 +413,12 @@ describe("notificationService", () => {
 				reason: "Food",
 				transactionAt: new Date("2026-11-10T12:00:00.000Z").getTime(),
 			});
-			await generateNotifications(testDatabase.database);
-			const largest = (
-				await getNotifications(testDatabase.database)
-			).find((row) => row.body.includes("biggest expense"));
-			expect(largest?.body).toContain("on Food.");
-			expect(largest?.body).not.toContain("(");
+			await generateForDays(2);
+			const largest = (await insightBodies()).find((body) =>
+				body.includes("biggest expense"),
+			);
+			expect(largest).toContain("on Food.");
+			expect(largest).not.toContain("(");
 		});
 
 		it("skips insights entirely for a month with no activity", async () => {
@@ -429,13 +453,13 @@ describe("notificationService", () => {
 			await seedBudget(testDatabase, "c3", "1000"); // 50% -> skip
 			await seedBudget(testDatabase, "c2", "1000", "YEARLY"); // skip
 			await seedBudget(testDatabase, "c4", "1000"); // no spend -> 0%
-			await generateNotifications(testDatabase.database);
-			const budgets = (
-				await getNotifications(testDatabase.database)
-			).filter((row) => row.body.includes("budget"));
+			await generateForDays(3);
+			const budgets = (await insightBodies()).filter((body) =>
+				body.includes("budget"),
+			);
 			expect(budgets).toHaveLength(1);
-			expect(budgets[0]?.body).toContain("Food");
-			expect(budgets[0]?.body).toContain("85%");
+			expect(budgets[0]).toContain("Food");
+			expect(budgets[0]).toContain("85%");
 		});
 	});
 
@@ -453,6 +477,21 @@ describe("notificationService", () => {
 					(row) => row.id === "old",
 				),
 			).toBeUndefined();
+		});
+
+		it("clears one and all notifications", async () => {
+			const { database } = testDatabase;
+			await generateNotifications(database);
+			const [first] = await getNotifications(database);
+			expect(first).toBeDefined();
+			await clearNotification(database, first?.id ?? "");
+			const remaining = await getNotifications(database);
+			expect(
+				remaining.find((row) => row.id === first?.id),
+			).toBeUndefined();
+			await generateNotifications(database);
+			await clearAllNotifications(database);
+			expect(await getNotifications(database)).toHaveLength(0);
 		});
 
 		it("marks one and all notifications read", async () => {

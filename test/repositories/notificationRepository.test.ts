@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
 	countUnreadNotificationRows,
+	deleteAllNotificationRows,
+	deleteNotificationRow,
 	deleteNotificationsBeforeRow,
 	getAnomalyCandidateRows,
 	getAnomalySampleRows,
@@ -170,6 +172,21 @@ describe("notificationRepository", () => {
 			getFirstAsync: vi.fn().mockResolvedValue(null),
 		} as any;
 		expect(await countUnreadNotificationRows(database)).toBe(0);
+	});
+
+	it("deletes a single notification and clears all", async () => {
+		await insertNotification(testDatabase, { id: "a" });
+		await insertNotification(testDatabase, { id: "b" });
+		await deleteNotificationRow(testDatabase.database, "a");
+		expect(
+			(await getNotificationRows(testDatabase.database, 50)).map(
+				(row) => row.id,
+			),
+		).toEqual(["b"]);
+		await deleteAllNotificationRows(testDatabase.database);
+		expect(
+			await getNotificationRows(testDatabase.database, 50),
+		).toHaveLength(0);
 	});
 
 	it("deletes only notifications older than the cutoff", async () => {
