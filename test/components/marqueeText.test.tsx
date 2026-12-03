@@ -92,7 +92,9 @@ describe("MarqueeText", () => {
 		const text = findAllByType(tree, "CustomText")[0];
 		expect(text.props.numberOfLines).toBe(1);
 		expect(text.props.children).toBe("A very long label");
-		expect(text.props.style).toEqual({ fontSize: 20 });
+		expect(text.props.style).toEqual(
+			expect.arrayContaining([{ fontSize: 20 }]),
+		);
 	});
 
 	it("leaves the track left-aligned by default", () => {

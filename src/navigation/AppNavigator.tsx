@@ -74,6 +74,7 @@ const AppNavigator = (): React.JSX.Element => {
 					},
 					headerTitle: ({ children }) => (
 						<MarqueeText
+							containerStyle={{ marginHorizontal: SPACING.S8 }}
 							style={{
 								color: COLORS.text,
 								fontFamily: FONT_FAMILY,
