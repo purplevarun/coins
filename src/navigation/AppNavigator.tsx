@@ -77,7 +77,7 @@ const AppNavigator = (): React.JSX.Element => {
 							containerStyle={{
 								marginLeft: SPACING.S8,
 								marginRight: SPACING.S12,
-								marginTop: SPACING.S6 + 1,
+								marginTop: SPACING.S6,
 							}}
 							style={{
 								color: COLORS.text,

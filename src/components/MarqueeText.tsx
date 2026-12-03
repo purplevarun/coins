@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
 	},
 	track: {
 		flexDirection: FLEX.ROW,
-		alignSelf: ALIGN.START,
+		alignSelf: ALIGN.CENTER,
 		alignItems: ALIGN.CENTER,
 	},
 });

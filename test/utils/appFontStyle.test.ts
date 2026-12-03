@@ -21,10 +21,21 @@ describe("applyAppFontStyle", () => {
 		expect(result).toEqual({
 			fontFamily: "AppFont",
 			fontSize: 16,
+			transform: [{ translateY: 1 }],
 		});
 	});
 
 	it("handles empty style", () => {
-		expect(applyAppFontStyle()).toEqual({ fontFamily: "AppFont" });
+		expect(applyAppFontStyle()).toEqual({
+			fontFamily: "AppFont",
+			transform: [{ translateY: 1 }],
+		});
+	});
+
+	it("replaces caller transforms with the baseline offset", () => {
+		const result = applyAppFontStyle({
+			transform: [{ scale: 2 }],
+		});
+		expect(result.transform).toEqual([{ translateY: 1 }]);
 	});
 });

@@ -16,6 +16,7 @@ const applyAppFontStyle = (style?: StyleProp<TextStyle>): TextStyle => {
 
 	if (Platform.OS === "android") {
 		delete merged.fontWeight;
+		merged.transform = [{ translateY: 1 }];
 	}
 
 	return merged;
