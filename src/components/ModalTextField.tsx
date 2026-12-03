@@ -1,6 +1,7 @@
 import CustomText from "@/components/CustomText";
 import CustomTextInput from "@/components/CustomTextInput";
 import HeaderIconButton from "@/components/HeaderIconButton";
+import MarqueeText from "@/components/MarqueeText";
 import MESSAGES from "@/constants/messageConstants";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState } from "react";
@@ -142,9 +143,7 @@ const ModalTextField = ({
 			]}
 		>
 			{!isCompact ? (
-				<CustomText numberOfLines={1} style={styles.label}>
-					{label}
-				</CustomText>
+				<MarqueeText style={styles.label}>{label}</MarqueeText>
 			) : null}
 			<Pressable
 				accessibilityRole="button"
@@ -158,8 +157,10 @@ const ModalTextField = ({
 					isDisabled && styles.disabled,
 				]}
 			>
-				<CustomText
-					numberOfLines={1}
+				<MarqueeText
+					containerStyle={
+						isCompact ? styles.marqueeCompact : undefined
+					}
 					style={[
 						styles.triggerText,
 						isCompact && styles.compactText,
@@ -167,7 +168,7 @@ const ModalTextField = ({
 					]}
 				>
 					{value || placeholder}
-				</CustomText>
+				</MarqueeText>
 				<Ionicons
 					color={COLORS.textMuted}
 					name="create-outline"
@@ -225,6 +226,10 @@ const themedStyles = createThemedStyles((COLORS) =>
 		},
 		keyboardView: {
 			flex: FLEX.FILL,
+		},
+		marqueeCompact: {
+			flex: 0,
+			flexShrink: FLEX.SHRINK,
 		},
 		label: {
 			color: COLORS.textMuted,

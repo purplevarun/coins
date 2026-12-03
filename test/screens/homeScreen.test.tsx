@@ -53,6 +53,9 @@ vi.mock("@/components/GlassCard", () => ({
 vi.mock("@/components/Header", () => ({
 	default: (props: any) => ({ type: "Header", props }),
 }));
+vi.mock("@/components/MarqueeText", () => ({
+	default: (props: any) => ({ type: "MarqueeText", props }),
+}));
 vi.mock("@/components/ScreenContainer", () => ({
 	default: (props: any) => ({ type: "ScreenContainer", props }),
 }));

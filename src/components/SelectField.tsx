@@ -3,7 +3,6 @@ import CustomTextInput from "@/components/CustomTextInput";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-	Animated,
 	BackHandler,
 	Pressable,
 	ScrollView,
@@ -11,12 +10,12 @@ import {
 	View,
 } from "react-native";
 
+import MarqueeText from "@/components/MarqueeText";
 import MESSAGES from "@/constants/messageConstants";
 import styleConstants from "@/constants/styleConstants";
 import useModalSheet from "@/hooks/useModalSheet";
 import useTheme from "@/hooks/useTheme";
 import useThemedStyles from "@/hooks/useThemedStyles";
-import type MarqueeState from "@/types/MarqueeState";
 import type SelectFieldProps from "@/types/SelectFieldProps";
 import type SelectSheetProps from "@/types/SelectSheetProps";
 import createThemedStyles from "@/utils/createThemedStyles";
@@ -136,9 +135,6 @@ const SelectSheet = ({
 	);
 };
 
-const MARQUEE_EDGE_DELAY_MS = 1400;
-const MARQUEE_MS_PER_PX = 24;
-
 const SelectField = ({
 	label,
 	value,
@@ -154,53 +150,13 @@ const SelectField = ({
 	const styles = useThemedStyles(themedStyles);
 	const sheetHost = useModalSheet();
 	const sheetIdRef = useRef(0);
-	const marqueeRef = useRef<MarqueeState | null>(null);
-	const marquee = useMemo(
-		() =>
-			(marqueeRef.current ??= {
-				boxWidth: 0,
-				textWidth: 0,
-				translateX: new Animated.Value(0),
-			}),
-		[],
-	);
 	const selectedOption = options.find((option) => option.value === value);
-
-	const updateMarquee = (
-		key: "boxWidth" | "textWidth",
-		width: number,
-	): void => {
-		marquee[key] = width;
-		marquee.animation?.stop();
-		marquee.animation = undefined;
-		marquee.translateX.setValue(0);
-		const overflow = marquee.textWidth - marquee.boxWidth;
-		if (overflow <= 0) return;
-		marquee.animation = Animated.loop(
-			Animated.sequence([
-				Animated.delay(MARQUEE_EDGE_DELAY_MS),
-				Animated.timing(marquee.translateX, {
-					toValue: -overflow,
-					duration: overflow * MARQUEE_MS_PER_PX,
-					useNativeDriver: true,
-				}),
-				Animated.delay(MARQUEE_EDGE_DELAY_MS),
-				Animated.timing(marquee.translateX, {
-					toValue: 0,
-					duration: overflow * MARQUEE_MS_PER_PX,
-					useNativeDriver: true,
-				}),
-			]),
-		);
-		marquee.animation.start();
-	};
 
 	useEffect(
 		() => () => {
 			sheetHost.hide(sheetIdRef.current);
-			marquee.animation?.stop();
 		},
-		[sheetHost, marquee],
+		[sheetHost],
 	);
 
 	const handleOpen = (): void => {
@@ -226,9 +182,7 @@ const SelectField = ({
 	return (
 		<View style={[styles.container, isCompact && styles.compactContainer]}>
 			{!isCompact ? (
-				<CustomText numberOfLines={1} style={styles.label}>
-					{label}
-				</CustomText>
+				<MarqueeText style={styles.label}>{label}</MarqueeText>
 			) : null}
 			<Pressable
 				accessibilityRole="button"
@@ -243,52 +197,19 @@ const SelectField = ({
 				]}
 			>
 				{renderSwatches(styles, selectedOption?.swatches)}
-				<View
-					onLayout={(event) =>
-						updateMarquee(
-							"boxWidth",
-							event.nativeEvent.layout.width,
-						)
-					}
-					style={[
+				<MarqueeText
+					containerStyle={[
 						styles.marqueeBox,
 						isCompact && styles.marqueeBoxCompact,
 					]}
+					style={[
+						styles.triggerText,
+						isCompact && styles.compactText,
+						!selectedOption && styles.placeholder,
+					]}
 				>
-					<ScrollView
-						horizontal
-						scrollEnabled={false}
-						showsHorizontalScrollIndicator={false}
-					>
-						<Animated.View
-							style={[
-								styles.marqueeTrack,
-								{
-									transform: [
-										{ translateX: marquee.translateX },
-									],
-								},
-							]}
-						>
-							<CustomText
-								numberOfLines={1}
-								onLayout={(event) =>
-									updateMarquee(
-										"textWidth",
-										event.nativeEvent.layout.width,
-									)
-								}
-								style={[
-									styles.triggerText,
-									isCompact && styles.compactText,
-									!selectedOption && styles.placeholder,
-								]}
-							>
-								{selectedOption?.label ?? placeholder}
-							</CustomText>
-						</Animated.View>
-					</ScrollView>
-				</View>
+					{selectedOption?.label ?? placeholder}
+				</MarqueeText>
 				<Ionicons
 					color={COLORS.textMuted}
 					name="chevron-down"
@@ -379,10 +300,6 @@ const themedStyles = createThemedStyles((COLORS) =>
 			flex: FLEX.FILL,
 			minWidth: 0,
 			overflow: OVERFLOW.HIDDEN,
-		},
-		marqueeTrack: {
-			flexDirection: FLEX.ROW,
-			alignSelf: ALIGN.START,
 		},
 		marqueeBoxCompact: {
 			flex: 0,

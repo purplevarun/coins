@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { View } from "react-native";
 
 import HeaderIconButton from "@/components/HeaderIconButton";
+import MarqueeText from "@/components/MarqueeText";
 import MESSAGES from "@/constants/messageConstants";
 import styleConstants from "@/constants/styleConstants";
 import useTheme from "@/hooks/useTheme";
@@ -39,7 +40,7 @@ import VaultFormScreen from "@/screens/VaultFormScreen";
 import VaultScreen from "@/screens/VaultScreen";
 import type RootStackParamList from "@/types/RootStackParamList";
 const { FONT_FAMILY } = typographyConstants;
-const { FLEX, FONT_WEIGHT, SPACING } = styleConstants;
+const { FLEX, FONT_SIZE, FONT_WEIGHT, SPACING } = styleConstants;
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -71,6 +72,18 @@ const AppNavigator = (): React.JSX.Element => {
 						fontFamily: FONT_FAMILY,
 						fontWeight: FONT_WEIGHT.HEAVY,
 					},
+					headerTitle: ({ children }) => (
+						<MarqueeText
+							style={{
+								color: COLORS.text,
+								fontFamily: FONT_FAMILY,
+								fontSize: FONT_SIZE.S20,
+								fontWeight: FONT_WEIGHT.HEAVY,
+							}}
+						>
+							{children}
+						</MarqueeText>
+					),
 					animation: "slide_from_right",
 					headerBackVisible: false,
 					headerLeft: () => (

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("react-native", () => ({ View: "View" }));
+vi.mock("@/components/MarqueeText", () => ({ default: "MarqueeText" }));
 vi.mock("@/components/HeaderIconButton", () => ({
 	default: "HeaderIconButton",
 }));
@@ -156,6 +157,12 @@ describe("AppNavigator", () => {
 		};
 		const options = navigators[0]?.props?.screenOptions({ navigation });
 		expect(options.headerTitleStyle.fontFamily).toBe("Rubik-SemiBold");
+		const title = options.headerTitle({ children: "Categories" });
+		expect(title.type).toBe("MarqueeText");
+		expect(title.props.children).toBe("Categories");
+		expect(title.props.style).toMatchObject({
+			fontFamily: "Rubik-SemiBold",
+		});
 		const headerButtons = findAllByType(
 			options.headerLeft(),
 			"HeaderIconButton",

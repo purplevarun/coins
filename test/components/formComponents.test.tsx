@@ -68,6 +68,8 @@ vi.mock("@/components/CustomTextInput", () => ({
 	default: "CustomTextInput",
 }));
 
+vi.mock("@/components/MarqueeText", () => ({ default: "MarqueeText" }));
+
 vi.mock("@/hooks/useModalSheet", () => ({ default: () => sheetHost }));
 
 import AppButton from "@/components/AppButton";
@@ -586,80 +588,5 @@ describe("form components", () => {
 		const cleanup = effect() as () => void;
 		cleanup();
 		expect(sheetHost.hide).toHaveBeenCalledTimes(1);
-	});
-
-	it("marquees overflowing select labels and stops on unmount", () => {
-		reactMocks.useEffect.mockImplementation(() => undefined);
-		const field = SelectField({
-			label: "Category",
-			value: "c1",
-			options: [{ label: "A very long category name", value: "c1" }],
-			onChange: vi.fn(),
-		});
-		const box = findAllByType(field, "View").find(
-			(node) => typeof node.props.onLayout === "function",
-		);
-		const text = findAllByType(field, "CustomText").find(
-			(node) => typeof node.props.onLayout === "function",
-		);
-		const layout = (
-			width: number,
-		): { nativeEvent: { layout: { width: number } } } => ({
-			nativeEvent: { layout: { width } },
-		});
-		text.props.onLayout(layout(120));
-		box.props.onLayout(layout(200));
-		expect(animatedMocks.loop).toHaveBeenCalledTimes(1);
-		box.props.onLayout(layout(80));
-		expect(animatedMocks.loop).toHaveBeenCalledTimes(2);
-		const secondAnim = animatedMocks.loop.mock.results[1]?.value as {
-			start: () => void;
-			stop: () => void;
-		};
-		expect(secondAnim.start).toHaveBeenCalledOnce();
-		box.props.onLayout(layout(90));
-		expect(secondAnim.stop).toHaveBeenCalledOnce();
-		const cleanup = (
-			reactMocks.useEffect.mock.calls[0]?.[0] as () => unknown
-		)() as () => void;
-		cleanup();
-		expect(
-			(
-				animatedMocks.loop.mock.results.at(-1)?.value as {
-					stop: () => void;
-				}
-			).stop,
-		).toHaveBeenCalledOnce();
-	});
-
-	it("reuses seeded marquee state across renders", () => {
-		const translateX = { setValue: vi.fn() };
-		reactMocks.useRef
-			.mockReturnValueOnce({ current: null })
-			.mockReturnValueOnce({
-				current: { boxWidth: 0, textWidth: 0, translateX },
-			});
-		const field = SelectField({
-			label: "Category",
-			value: "c1",
-			options: [{ label: "A very long category name", value: "c1" }],
-			onChange: vi.fn(),
-		});
-		const text = findAllByType(field, "CustomText").find(
-			(node) => typeof node.props.onLayout === "function",
-		);
-		const box = findAllByType(field, "View").find(
-			(node) => typeof node.props.onLayout === "function",
-		);
-		const layout = (
-			width: number,
-		): { nativeEvent: { layout: { width: number } } } => ({
-			nativeEvent: { layout: { width } },
-		});
-		box.props.onLayout(layout(30));
-		expect(animatedMocks.loop).not.toHaveBeenCalled();
-		text.props.onLayout(layout(50));
-		expect(translateX.setValue).toHaveBeenCalledWith(0);
-		expect(animatedMocks.loop).toHaveBeenCalledTimes(1);
 	});
 });

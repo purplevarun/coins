@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native";
 
 import CustomText from "@/components/CustomText";
 import HeaderIconButton from "@/components/HeaderIconButton";
+import MarqueeText from "@/components/MarqueeText";
 import MESSAGES from "@/constants/messageConstants";
 import styleConstants from "@/constants/styleConstants";
 import useThemedStyles from "@/hooks/useThemedStyles";
@@ -28,14 +29,10 @@ const Header = ({
 	const styles = useThemedStyles(themedStyles);
 	return (
 		<View style={styles.header}>
-			<CustomText
-				adjustsFontSizeToFit
-				numberOfLines={1}
-				style={styles.appName}
-			>
+			<MarqueeText style={styles.appName}>
 				Purple
 				<CustomText style={styles.appNameAccent}>coins</CustomText>
-			</CustomText>
+			</MarqueeText>
 			<View style={styles.headerActions}>
 				<HeaderIconButton
 					accessibilityLabel={MESSAGES.COMMON.SEARCH}

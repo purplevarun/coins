@@ -1,5 +1,3 @@
-import CustomText from "@/components/CustomText";
-
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useState } from "react";
@@ -8,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import GlassCard from "@/components/GlassCard";
 import Header from "@/components/Header";
+import MarqueeText from "@/components/MarqueeText";
 import ScreenContainer from "@/components/ScreenContainer";
 import MESSAGES from "@/constants/messageConstants";
 import styleConstants from "@/constants/styleConstants";
@@ -138,13 +137,9 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 							size={24}
 						/>
 					</View>
-					<CustomText
-						adjustsFontSizeToFit
-						numberOfLines={1}
-						style={styles.tileTitle}
-					>
+					<MarqueeText style={styles.tileTitle}>
 						{tile.label}
-					</CustomText>
+					</MarqueeText>
 				</View>
 			</GlassCard>
 		</Pressable>

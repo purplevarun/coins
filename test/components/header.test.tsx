@@ -15,6 +15,9 @@ vi.mock("@/components/CustomText", () => ({
 vi.mock("@/components/HeaderIconButton", () => ({
 	default: (props: any) => ({ type: "HeaderIconButton", props }),
 }));
+vi.mock("@/components/MarqueeText", () => ({
+	default: (props: any) => ({ type: "MarqueeText", props }),
+}));
 
 import Header from "@/components/Header";
 
@@ -72,8 +75,8 @@ describe("Header", () => {
 			tree,
 			(node) => node?.props?.style?.fontWeight === "900",
 		)[0];
-		expect(brand.props.numberOfLines).toBe(1);
 		expect(brand.props.style.flex).toBe(1);
+		expect(brand.props.children).toContain("Purple");
 	});
 
 	it("shows the unread badge over the bell", () => {

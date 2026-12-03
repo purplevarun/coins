@@ -43,6 +43,7 @@ vi.mock("@expo/vector-icons/Ionicons", () => ({
 }));
 
 vi.mock("@/components/CustomText", () => ({ default: "CustomText" }));
+vi.mock("@/components/MarqueeText", () => ({ default: "MarqueeText" }));
 vi.mock("@/components/CustomTextInput", () => ({
 	default: "CustomTextInput",
 }));
@@ -124,7 +125,7 @@ describe("ModalTextField", () => {
 		expect(
 			findAllByType(tree, "Pressable")[0].props.accessibilityLabel,
 		).toBe("Amount: 0.00");
-		expect(findAllByType(tree, "CustomText")).toHaveLength(1);
+		expect(findAllByType(tree, "MarqueeText")).toHaveLength(1);
 	});
 
 	it("stretches a compact field to full width", () => {
