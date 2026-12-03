@@ -1,7 +1,7 @@
 {
 	"expo": {
 		"name": "Purplecoins",
-		"version": "2026.12.03.00",
+		"version": "2026.12.04.00",
 		"orientation": "portrait",
 		"icon": "./assets/icon.png",
 		"userInterfaceStyle": "dark",
@@ -14,7 +14,7 @@
 			"predictiveBackGestureEnabled": false,
 			"softwareKeyboardLayoutMode": "pan",
 			"package": "com.purple.coins",
-			"versionCode": 2026120300
+			"versionCode": 2026120400
 		},
 		"plugins": [
 			"expo-sqlite",
