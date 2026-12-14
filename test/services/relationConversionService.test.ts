@@ -475,6 +475,31 @@ describe("category merge persistence", () => {
 		expect(await balanceAndValidation(database)).toEqual(before);
 	});
 
+	it.each([
+		["keeps the target's sector over the source's", "utilities"],
+		["moves the source's sector to an unmapped target", null],
+	])("%s", async (_name, targetSectorId) => {
+		const { database, sqlite } = await createFixture();
+		const insertMapping = sqlite.prepare(
+			"INSERT INTO sector_categories (sector_id, category_id, created_at, updated_at) VALUES (?, ?, 1, 1);",
+		);
+		insertMapping.run("essentials", "grocery");
+		if (targetSectorId) insertMapping.run(targetSectorId, "food");
+		await categoryService.mergeCategories(database, "grocery", "food");
+		expect(
+			sqlite
+				.prepare(
+					"SELECT sector_id, category_id FROM sector_categories;",
+				)
+				.all(),
+		).toEqual([
+			{
+				sector_id: targetSectorId ?? "essentials",
+				category_id: "food",
+			},
+		]);
+	});
+
 	it("moves transactions, items and non-conflicting budgets", async () => {
 		const { database, sqlite } = await createFixture();
 		const before = await balanceAndValidation(database);

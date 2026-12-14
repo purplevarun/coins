@@ -4,7 +4,6 @@ import appConstants from "@/constants/appConstants";
 import { migrateDatabase } from "@/database/migrations";
 import SCHEMA_SQL from "@/database/schema";
 import AppError from "@/errors/AppError";
-import settingsService from "@/services/settingsService";
 import type DatabaseCountRow from "@/types/DatabaseCountRow";
 import type DatabaseIntegrityResult from "@/types/DatabaseIntegrityResult";
 import type SqliteTableRow from "@/types/SqliteTableRow";
@@ -74,10 +73,11 @@ const exportBackup = async (database: SQLiteDatabase): Promise<void> => {
 		mimeType: BACKUP_MIME_TYPE,
 		dialogTitle: "Export Purplecoins backup",
 	});
-	await settingsService.updateLastBackupAt(database, Date.now());
 };
 
 const TEMP_RESTORE_DB_NAME = "restore-temp.db";
+const MISSING_COLUMNS_MESSAGE =
+	"The backup is missing required database columns.";
 
 const restoreBackup = async (database: SQLiteDatabase): Promise<boolean> => {
 	const result = await DocumentPicker.getDocumentAsync({
@@ -126,7 +126,14 @@ const restoreBackup = async (database: SQLiteDatabase): Promise<boolean> => {
 				"This file is not a Purplecoins database.",
 			);
 		}
-		await tempDatabase.execAsync(SCHEMA_SQL);
+		try {
+			await tempDatabase.execAsync(SCHEMA_SQL);
+		} catch {
+			throw new AppError(
+				"INVALID_BACKUP_DATABASE",
+				MISSING_COLUMNS_MESSAGE,
+			);
+		}
 		await migrateDatabase(tempDatabase);
 		const tempTables = await tempDatabase.getAllAsync<SqliteTableRow>(
 			`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';`,
@@ -168,7 +175,7 @@ const restoreBackup = async (database: SQLiteDatabase): Promise<boolean> => {
 					if (sharedColumns.length !== mainColumns.size) {
 						throw new AppError(
 							"INVALID_BACKUP_DATABASE",
-							"The backup is missing required database columns.",
+							MISSING_COLUMNS_MESSAGE,
 						);
 					}
 					const quotedTable = `"${escaped}"`;

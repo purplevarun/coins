@@ -114,6 +114,13 @@ const SourcesScreen = ({
 				<View style={styles.headerActions}>
 					<HeaderIconButton
 						accessibilityLabel={
+							MESSAGES.SETTINGS.ARCHIVED_RELATIONS
+						}
+						icon="archive-outline"
+						onPress={() => navigation.navigate("ArchivedRelations")}
+					/>
+					<HeaderIconButton
+						accessibilityLabel={
 							searchVisible
 								? MESSAGES.COMMON.CLOSE_SEARCH
 								: MESSAGES.COMMON.SEARCH

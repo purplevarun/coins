@@ -9,20 +9,10 @@ import useThemedStyles from "@/hooks/useThemedStyles";
 import type HeaderProps from "@/types/HeaderProps";
 import createThemedStyles from "@/utils/createThemedStyles";
 
-const {
-	ALIGN,
-	FLEX,
-	FONT_SIZE,
-	FONT_WEIGHT,
-	LETTER_SPACING,
-	RADIUS,
-	SIZES,
-	SPACING,
-} = styleConstants;
+const { ALIGN, FLEX, FONT_SIZE, FONT_WEIGHT, LETTER_SPACING, SPACING } =
+	styleConstants;
 
 const Header = ({
-	unreadCount,
-	onPressNotifications,
 	onPressSearch,
 	onPressSettings,
 }: HeaderProps): React.JSX.Element => {
@@ -39,20 +29,6 @@ const Header = ({
 					icon="search-outline"
 					onPress={onPressSearch}
 				/>
-				<View>
-					<HeaderIconButton
-						accessibilityLabel={MESSAGES.NOTIFICATIONS.TITLE}
-						icon="notifications-outline"
-						onPress={onPressNotifications}
-					/>
-					{unreadCount > 0 ? (
-						<View style={styles.badge}>
-							<CustomText style={styles.badgeText}>
-								{unreadCount}
-							</CustomText>
-						</View>
-					) : null}
-				</View>
 				<HeaderIconButton
 					accessibilityLabel={MESSAGES.HOME.SETTINGS}
 					icon="settings-outline"
@@ -87,23 +63,6 @@ const themedStyles = createThemedStyles((COLORS) =>
 			flexDirection: FLEX.ROW,
 			flexShrink: FLEX.NONE,
 			gap: SPACING.S8,
-		},
-		badge: {
-			position: "absolute",
-			top: SPACING.N2,
-			right: SPACING.N2,
-			minWidth: SIZES.S16,
-			height: SIZES.S16,
-			borderRadius: RADIUS.PILL,
-			backgroundColor: COLORS.danger,
-			alignItems: ALIGN.CENTER,
-			justifyContent: ALIGN.CENTER,
-			paddingHorizontal: SPACING.S4,
-		},
-		badgeText: {
-			color: COLORS.text,
-			fontSize: FONT_SIZE.S10,
-			fontWeight: FONT_WEIGHT.BOLD,
 		},
 	}),
 );

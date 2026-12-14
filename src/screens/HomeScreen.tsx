@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -10,14 +10,11 @@ import MarqueeText from "@/components/MarqueeText";
 import ScreenContainer from "@/components/ScreenContainer";
 import MESSAGES from "@/constants/messageConstants";
 import styleConstants from "@/constants/styleConstants";
-import useDatabaseContext from "@/hooks/useDatabaseContext";
 import useTheme from "@/hooks/useTheme";
 import useThemedStyles from "@/hooks/useThemedStyles";
-import notificationService from "@/services/notificationService";
 import type HomeScreenProps from "@/types/HomeScreenProps";
 import type HomeTile from "@/types/HomeTile";
 import createThemedStyles from "@/utils/createThemedStyles";
-import runAfterRender from "@/utils/runAfterRender";
 import type { ViewStyle } from "react-native";
 const { ALIGN, FLEX, FONT_SIZE, FONT_WEIGHT, RADIUS, SCALE, SIZES, SPACING } =
 	styleConstants;
@@ -33,19 +30,6 @@ const getTileIconBackgroundColor = (color: string): string => `${color}20`;
 const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 	const { colors: COLORS } = useTheme();
 	const styles = useThemedStyles(themedStyles);
-	const { database, dataVersion } = useDatabaseContext();
-	const [unreadCount, setUnreadCount] = useState(0);
-
-	useEffect(
-		() =>
-			runAfterRender(() => {
-				notificationService
-					.getUnreadCount(database)
-					.then(setUnreadCount)
-					.catch(() => undefined);
-			}),
-		[database, dataVersion],
-	);
 
 	const tileRows = useMemo(
 		(): readonly (readonly HomeTile[])[] => [
@@ -164,10 +148,6 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 			>
 				<ScreenContainer isScrollable={false}>
 					<Header
-						unreadCount={unreadCount}
-						onPressNotifications={() =>
-							navigation.navigate("Notifications")
-						}
 						onPressSearch={() =>
 							navigation.navigate("GlobalSearch")
 						}

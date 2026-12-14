@@ -2034,6 +2034,26 @@ describe("list screens", () => {
 		expect(navigation.navigate).toHaveBeenCalledWith("Budgets");
 	});
 
+	it("opens Archived relations from the Sources header", async () => {
+		const navigation = {
+			navigate: vi.fn(),
+			setOptions: vi.fn<(options: HeaderOptions) => void>(),
+		};
+		const renderScreen = SourcesScreen as (props: unknown) => ReactElement;
+		renderScreen({ navigation, route: {} });
+		await flush();
+		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
+		const header = navigation.setOptions.mock.calls[0]?.[0].headerRight();
+		const archivedButton = findElement<HeaderIconButtonProps>(
+			header,
+			(props) => props.accessibilityLabel === "Archived relations",
+		);
+
+		expect(archivedButton.props.icon).toBe("archive-outline");
+		archivedButton.props.onPress();
+		expect(navigation.navigate).toHaveBeenCalledWith("ArchivedRelations");
+	});
+
 	it.each([
 		{
 			filter: "ALL",

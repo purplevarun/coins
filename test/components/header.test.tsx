@@ -40,36 +40,27 @@ const findByPredicate = (
 	return acc;
 };
 
-const renderHeader = (unreadCount = 0): any => {
-	const onPressNotifications = vi.fn();
+const renderHeader = (): any => {
 	const onPressSearch = vi.fn();
 	const onPressSettings = vi.fn();
-	const tree = Header({
-		unreadCount,
-		onPressNotifications,
-		onPressSearch,
-		onPressSettings,
-	});
-	return { onPressNotifications, onPressSearch, onPressSettings, tree };
+	const tree = Header({ onPressSearch, onPressSettings });
+	return { onPressSearch, onPressSettings, tree };
 };
 
 describe("Header", () => {
-	it("renders the brand and wires all three actions", () => {
-		const { onPressNotifications, onPressSearch, onPressSettings, tree } =
-			renderHeader();
+	it("renders the brand and wires both actions", () => {
+		const { onPressSearch, onPressSettings, tree } = renderHeader();
 		const buttons = findByPredicate(
 			tree,
 			(node) => typeof node?.props?.icon === "string",
 		);
-		expect(buttons).toHaveLength(3);
+		expect(buttons).toHaveLength(2);
 		expect(
 			buttons.map((button) => button.props.accessibilityLabel),
-		).toEqual(["Search", "Notifications", "Settings"]);
+		).toEqual(["Search", "Settings"]);
 		buttons[0]?.props.onPress();
 		buttons[1]?.props.onPress();
-		buttons[2]?.props.onPress();
 		expect(onPressSearch).toHaveBeenCalled();
-		expect(onPressNotifications).toHaveBeenCalled();
 		expect(onPressSettings).toHaveBeenCalled();
 		const brand = findByPredicate(
 			tree,
@@ -77,25 +68,5 @@ describe("Header", () => {
 		)[0];
 		expect(brand.props.style.flex).toBe(1);
 		expect(brand.props.children).toContain("Purple");
-	});
-
-	it("shows the unread badge over the bell", () => {
-		const { tree } = renderHeader(5);
-		const badge = findByPredicate(
-			tree,
-			(node) => node?.props?.children === 5,
-		);
-		expect(badge).toHaveLength(1);
-		expect(badge[0]?.props?.style?.fontSize).toBe(10);
-	});
-
-	it("hides the badge when nothing is unread", () => {
-		const { tree } = renderHeader(0);
-		expect(
-			findByPredicate(
-				tree,
-				(node) => node?.props?.style?.position === "absolute",
-			),
-		).toHaveLength(0);
 	});
 });

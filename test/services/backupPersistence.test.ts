@@ -136,22 +136,16 @@ describe("real SQLite backup restore", () => {
 		native.openDatabaseAsync.mockReset();
 	});
 
-	it.each([null, 0, 1])(
+	it.each([0, 1])(
 		"restores transaction applicability %s without losing financial data",
 		async (applicable) => {
 			const directory = setupRestore();
 			const path = join(directory, "applicability.pc");
 			const fixture = await initializeFixture(path);
 			await addExpense(fixture, "12.50");
-			if (applicable === null) {
-				fixture.sqlite.exec(
-					"ALTER TABLE transactions DROP COLUMN is_applicable;",
-				);
-			} else {
-				fixture.sqlite
-					.prepare("UPDATE transactions SET is_applicable = ?;")
-					.run(applicable);
-			}
+			fixture.sqlite
+				.prepare("UPDATE transactions SET is_applicable = ?;")
+				.run(applicable);
 			const original = fixture.sqlite
 				.prepare("SELECT id, amount, reason FROM transactions;")
 				.all();
@@ -169,7 +163,7 @@ describe("real SQLite backup restore", () => {
 				live.sqlite
 					.prepare("SELECT is_applicable FROM transactions;")
 					.get(),
-			).toEqual({ is_applicable: applicable ?? 1 });
+			).toEqual({ is_applicable: applicable });
 			expect(readFileSync(path)).toEqual(bytes);
 		},
 		20000,
@@ -354,16 +348,23 @@ describe("real SQLite backup restore", () => {
 	);
 
 	it.each([
-		["transactions", "amount"],
-		["categories", "kind"],
-		["trips", "trip_type_id"],
+		["transactions", "amount", null],
+		["transactions", "is_applicable", null],
+		[
+			"transaction_items",
+			"investment_id",
+			"idx_transaction_items_investment",
+		],
+		["categories", "kind", null],
+		["trips", "trip_type_id", null],
 	])(
 		"rejects missing %s.%s without replacing live data",
-		async (table, column) => {
+		async (table, column, index) => {
 			const directory = setupRestore();
 			const path = join(directory, "fixture.pc");
 			const backup = await initializeFixture(path);
 			await addExpense(backup, "200");
+			if (index) backup.sqlite.exec(`DROP INDEX "${index}";`);
 			backup.sqlite.exec(
 				`ALTER TABLE "${table}" DROP COLUMN "${column}";`,
 			);

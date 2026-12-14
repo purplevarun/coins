@@ -59,7 +59,6 @@ type RootStackParamList = {
 	};
 	ExchangeRates: undefined;
 	GlobalSearch: undefined;
-	Notifications: undefined;
 	Vault: { kind: VaultKind };
 	VaultForm: { kind: VaultKind; entryId?: string };
 	Settings: undefined;

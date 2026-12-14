@@ -23,7 +23,6 @@ import InvestmentFormScreen from "@/screens/InvestmentFormScreen";
 import InvestmentsScreen from "@/screens/InvestmentsScreen";
 import InvestmentTypesScreen from "@/screens/InvestmentTypesScreen";
 import LinkedTransactionsScreen from "@/screens/LinkedTransactionsScreen";
-import NotificationsScreen from "@/screens/NotificationsScreen";
 import PlatformsScreen from "@/screens/PlatformsScreen";
 import RelationDetailsScreen from "@/screens/RelationDetailsScreen";
 import SectorFormScreen from "@/screens/SectorFormScreen";
@@ -77,7 +76,6 @@ const AppNavigator = (): React.JSX.Element => {
 							containerStyle={{
 								marginLeft: SPACING.S8,
 								marginRight: SPACING.S12,
-								marginTop: SPACING.S6,
 							}}
 							style={{
 								color: COLORS.text,
@@ -294,11 +292,6 @@ const AppNavigator = (): React.JSX.Element => {
 					component={GlobalSearchScreen}
 					name="GlobalSearch"
 					options={{ title: "Search" }}
-				/>
-				<Stack.Screen
-					component={NotificationsScreen}
-					name="Notifications"
-					options={{ title: MESSAGES.NOTIFICATIONS.TITLE }}
 				/>
 				<Stack.Screen
 					component={VaultScreen}

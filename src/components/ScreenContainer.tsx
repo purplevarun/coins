@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
 	KeyboardAvoidingView,
 	Platform,
@@ -28,7 +28,7 @@ const ScreenContainer = ({
 }: ScreenContainerProps): ReactNode => {
 	const { colors: COLORS } = useTheme();
 	const styles = useThemedStyles(themedStyles);
-	const viewport = useRef<View>(null);
+	const viewport = useRef<ComponentRef<typeof SafeAreaView>>(null);
 	const insets = useSafeAreaInsets();
 	const [keyboardVerticalOffset, setKeyboardVerticalOffset] = useState(0);
 	const content = isScrollable ? (

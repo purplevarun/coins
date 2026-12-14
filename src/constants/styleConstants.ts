@@ -150,7 +150,6 @@ const SIZES = {
 } as const;
 
 const SPACING = {
-	N2: -2,
 	N6: -6,
 	S0: 0,
 	S1: 1,

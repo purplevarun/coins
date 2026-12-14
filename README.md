@@ -185,19 +185,14 @@ longer supported or included in new backups.
 ### Database Setup
 
 The app creates any missing current-schema tables automatically using the fully
-migrated 2026.10.13 schema as its baseline. Completed migrations have been retired.
-`migrateDatabase` runs after schema creation for fresh databases and temporary
-restore databases. It drops the retired attachment table and its index, adds the
-plain integer `is_applicable` column when absent, and backfills only missing values
-to `1`. Column detection uses prepared-statement metadata, without a new PRAGMA or
-DDL constraint. Explicit exclusions are preserved. Upgrading an existing installation also removes legacy app-owned preview
-and picker cache files once. The database is compacted on the first app start or
+migrated 2026.12.04 schema as its baseline. Completed migrations have been retired:
+`SCHEMA_MIGRATIONS` is empty, and `migrateDatabase` runs whatever is added to it
+after schema creation for fresh databases and temporary restore databases. The
+database is compacted on the first app start or
 foreground return of each local calendar day. Successful completion shows a
 "Vacuum done!" toast. The last successful compaction day is stored in settings;
 same-day skips and failed attempts do not show a success toast. Failed attempts
-are retried on a later open. Importing an older backup
-discards its attachments while preserving other records and the original backup
-file outside the app cache.
+are retried on a later open.
 Older, unmigrated databases and backups are no longer automatically upgraded.
 
 Backups must contain every live table, including transaction items. After applying

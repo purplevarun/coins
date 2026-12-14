@@ -6,7 +6,6 @@ const mocks = vi.hoisted(() => ({
 	getDocumentAsync: vi
 		.fn<TestAsyncFunction>()
 		.mockResolvedValue({ canceled: true }),
-	updateLastBackupAt: vi.fn<TestAsyncFunction>().mockResolvedValue(undefined),
 	isAvailableAsync: vi.fn(async () => true),
 	shareAsync: vi.fn<TestAsyncFunction>().mockResolvedValue(undefined),
 	openDatabaseAsync: vi.fn(),
@@ -39,12 +38,6 @@ vi.mock("@/database/migrations", () => ({
 
 vi.mock("@/database/schema", () => ({
 	default: "SCHEMA_SQL",
-}));
-
-vi.mock("@/services/settingsService", () => ({
-	default: {
-		updateLastBackupAt: mocks.updateLastBackupAt,
-	},
 }));
 
 vi.mock("expo-document-picker", () => ({
@@ -210,10 +203,6 @@ describe("backupService", () => {
 				mimeType: "application/zip",
 			}),
 		);
-		expect(mocks.updateLastBackupAt).toHaveBeenCalledWith(
-			database,
-			Date.now(),
-		);
 	});
 
 	it.each([false, true])(
@@ -357,15 +346,32 @@ describe("backupService", () => {
 		expect(mocks.fileDelete).toHaveBeenCalled();
 	});
 
-	it("keeps live data untouched when schema or migration SQL fails", async () => {
+	it("rejects a backup the current schema cannot be applied to", async () => {
 		const tempDatabase = validTempDatabase();
 		tempDatabase.execAsync.mockRejectedValueOnce(
 			new Error("schema failed"),
 		);
 		mocks.openDatabaseAsync.mockResolvedValueOnce(tempDatabase);
 		selectBackup();
+		await expect(
+			backupService.restoreBackup(database),
+		).rejects.toMatchObject({
+			code: "INVALID_BACKUP_DATABASE",
+			message: "The backup is missing required database columns.",
+		});
+		expect(database.execAsync).not.toHaveBeenCalled();
+		expect(tempDatabase.closeAsync).toHaveBeenCalledOnce();
+	});
+
+	it("keeps live data untouched when migration SQL fails", async () => {
+		const tempDatabase = validTempDatabase();
+		tempDatabase.execAsync
+			.mockResolvedValueOnce(undefined)
+			.mockRejectedValueOnce(new Error("migration failed"));
+		mocks.openDatabaseAsync.mockResolvedValueOnce(tempDatabase);
+		selectBackup();
 		await expect(backupService.restoreBackup(database)).rejects.toThrow(
-			"schema failed",
+			"migration failed",
 		);
 		expect(database.execAsync).not.toHaveBeenCalled();
 		expect(tempDatabase.closeAsync).toHaveBeenCalledOnce();

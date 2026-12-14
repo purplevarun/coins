@@ -1,28 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const reactMocks = vi.hoisted(() => ({
-	useEffect: vi.fn((effect: () => void) => {
-		effect();
-	}),
 	useMemo: vi.fn((factory: () => unknown) => factory()),
-	useState: vi.fn(),
-}));
-
-const serviceMocks = vi.hoisted(() => ({
-	getUnreadCount: vi.fn(async () => 0),
-}));
-
-const hookMocks = vi.hoisted(() => ({
-	refreshData: vi.fn(),
 }));
 
 vi.mock("react", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("react")>();
 	return {
 		...actual,
-		useEffect: reactMocks.useEffect,
 		useMemo: reactMocks.useMemo,
-		useState: reactMocks.useState,
 	};
 });
 
@@ -60,27 +46,6 @@ vi.mock("@/components/ScreenContainer", () => ({
 	default: (props: any) => ({ type: "ScreenContainer", props }),
 }));
 
-vi.mock("@/hooks/useDatabaseContext", () => ({
-	default: () => ({
-		database: { id: "db" },
-		dataVersion: 1,
-		refreshData: hookMocks.refreshData,
-	}),
-}));
-
-vi.mock("@/services/notificationService", () => ({
-	default: {
-		getUnreadCount: serviceMocks.getUnreadCount,
-	},
-}));
-
-vi.mock("@/utils/runAfterRender", () => ({
-	default: (callback: () => void) => {
-		callback();
-		return () => {};
-	},
-}));
-
 import HomeScreen, {
 	getPressableScaleStyle,
 	getTileIconBackgroundColor,
@@ -105,20 +70,9 @@ const findByPredicate = (
 	return acc;
 };
 
-const flush = async (): Promise<void> => {
-	await Promise.resolve();
-	await Promise.resolve();
-};
-
 describe("HomeScreen", () => {
 	beforeEach(() => {
 		reactMocks.useMemo.mockClear();
-		reactMocks.useState.mockReset();
-		reactMocks.useState.mockImplementation((initial: any) => [
-			typeof initial === "function" ? initial() : initial,
-			vi.fn(),
-		]);
-		serviceMocks.getUnreadCount.mockReset().mockResolvedValue(0);
 	});
 
 	it("renders all tiles and triggers key navigation actions", () => {
@@ -138,11 +92,10 @@ describe("HomeScreen", () => {
 
 		const header = findByPredicate(
 			tree,
-			(node) => typeof node?.props?.onPressNotifications === "function",
+			(node) => typeof node?.props?.onPressSearch === "function",
 		)[0];
 		header.props.onPressSearch();
 		header.props.onPressSettings();
-		header.props.onPressNotifications();
 
 		findByPredicate(
 			tree,
@@ -151,7 +104,7 @@ describe("HomeScreen", () => {
 
 		expect(navigation.navigate).toHaveBeenCalledWith("GlobalSearch");
 		expect(navigation.navigate).toHaveBeenCalledWith("Settings");
-		expect(navigation.navigate).toHaveBeenCalledWith("Notifications");
+		expect(navigation.navigate).not.toHaveBeenCalledWith("Notifications");
 		expect(navigation.navigate).toHaveBeenCalledWith("Transactions");
 		expect(navigation.navigate).toHaveBeenCalledWith("Sources");
 		expect(navigation.navigate).toHaveBeenCalledWith("Categories");
@@ -197,31 +150,5 @@ describe("HomeScreen", () => {
 		]);
 		expect(getPressableScaleStyle(false)).toEqual([false]);
 		expect(getTileIconBackgroundColor("#123456")).toBe("#12345620");
-	});
-
-	it("passes the unread count to the header", async () => {
-		const setUnreadCount = vi.fn();
-		reactMocks.useState.mockImplementation(() => [3, setUnreadCount]);
-		serviceMocks.getUnreadCount.mockResolvedValue(3);
-		const tree = HomeScreen({ navigation: { navigate: vi.fn() } } as any);
-		await flush();
-
-		expect(serviceMocks.getUnreadCount).toHaveBeenCalledWith({ id: "db" });
-		const header = findByPredicate(
-			tree,
-			(node) => typeof node?.props?.onPressNotifications === "function",
-		)[0];
-		expect(header.props.unreadCount).toBe(3);
-	});
-
-	it("survives unread count errors", async () => {
-		serviceMocks.getUnreadCount.mockRejectedValueOnce(new Error("db gone"));
-		const tree = HomeScreen({ navigation: { navigate: vi.fn() } } as any);
-		await flush();
-		const header = findByPredicate(
-			tree,
-			(node) => typeof node?.props?.onPressNotifications === "function",
-		)[0];
-		expect(header.props.unreadCount).toBe(0);
 	});
 });

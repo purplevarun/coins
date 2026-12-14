@@ -25,7 +25,7 @@ Everything learned building + verifying the itemized-transactions era. Read alon
 
 - `transactions` = slim linking row (id, classification, type, trip, reason, dates,
   is_applicable). NO entity columns — parent `source_id`/`category_id`/`investment_id`
-  are dropped by migration.
+  no longer exist.
 - `transaction_items` carries EVERYTHING: position, `source_id`,
   `destination_source_id`, `to_amount`, `category_id`, `investment_id`, `amount`.
   Every transaction (incl. TRANSFER) has ≥1 item; service synthesizes items from
@@ -38,16 +38,15 @@ Everything learned building + verifying the itemized-transactions era. Read alon
 
 ## Feature map
 
-| Feature                                                                                    | Where                                                                                                                                              |
-| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Item-only transactions (per-item source/dest/category/investment/to_amount)                | `transactionService.ts`, `financeRepository.ts`, `migrations.ts` (set-based backfill + column drop)                                                |
-| Per-item source select on every row; no top-level Source in form                           | `TransactionFormScreen.tsx` — top-level `sourceId` state KEPT as item fallback (`rawItem.sourceId ?? input.sourceId`)                              |
-| "Item N of M" heading always visible; remove-btn only when >1                              | `TransactionItemRow.tsx`                                                                                                                           |
-| Carousel arrows = standalone HeaderIconButtons (10% width each, card 80%, no grey card bg) | `TransactionFormScreen.tsx` styles                                                                                                                 |
-| Sources header Validate button → jumps filter to Pending                                   | `SourcesScreen.tsx` (`setSourceFilter("PENDING_VALIDATION")`)                                                                                      |
-| 48h validation expiry — sweep on every cold open                                           | `initializeDatabase.ts` calls `sourceService.expireStaleSourceValidations`; cutoff = now − `SOURCE_VALIDATION_STALE_HOURS`×`MILLISECONDS_PER_HOUR` |
-| `.pczip` backup export/import; legacy decrypt only in tooling                              | `src/services/backupService.ts`, `tools/pc-backup.ts`                                                                                              |
-| Release signing                                                                            | `plugins/withReleaseSigning.js` + gitignored `release.keystore`/`keystore.properties` — back them up OUTSIDE the repo                              |
+| Feature                                                                                    | Where                                                                                                                 |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Item-only transactions (per-item source/dest/category/investment/to_amount)                | `transactionService.ts`, `financeRepository.ts`                                                                       |
+| Per-item source select on every row; no top-level Source in form                           | `TransactionFormScreen.tsx` — top-level `sourceId` state KEPT as item fallback (`rawItem.sourceId ?? input.sourceId`) |
+| "Item N of M" heading always visible; remove-btn only when >1                              | `TransactionItemRow.tsx`                                                                                              |
+| Carousel arrows = standalone HeaderIconButtons (10% width each, card 80%, no grey card bg) | `TransactionFormScreen.tsx` styles                                                                                    |
+| Sources header Validate button → jumps filter to Pending                                   | `SourcesScreen.tsx` (`setSourceFilter("PENDING_VALIDATION")`)                                                         |
+| `.pczip` backup export/import; legacy decrypt only in tooling                              | `src/services/backupService.ts`, `tools/pc-backup.ts`                                                                 |
+| Release signing                                                                            | `plugins/withReleaseSigning.js` + gitignored `release.keystore`/`keystore.properties` — back them up OUTSIDE the repo |
 
 ## Hard-won pitfalls
 
@@ -71,8 +70,6 @@ Everything learned building + verifying the itemized-transactions era. Read alon
 - expo-sqlite stores DBs at `files/SQLite/`; poke the real DB via
   `adb root` + `sqlite3 /data/data/com.purple.coins/files/SQLite/purplecoins.db`
   and `chown u0_aXXX` after `adb push` (app uid from `ps -A | grep coins`).
-- Real-DB upgrade test recipe: push the actual `.pczip`-extracted legacy DB over the
-  app DB, `chown`, launch → migration backfills under "Opening the vault…".
 - `transactions.id`/`transaction_items.id` have NO unique indexes — hand-edited
   backup transforms must dedupe themselves.
 - `./run build` clean-prebuilds — `android/` + `local.properties` regenerated;
@@ -87,7 +84,8 @@ Everything learned building + verifying the itemized-transactions era. Read alon
 - `Desktop\fixed.pczip` + `Downloads\purplecoins-2026-11-26-fixed.pczip` — user's real
   backup fixed (9 INDmoney transfers→GENERAL, 3 credits→Investment Charges, INDmoney
   entity deleted, all trips typed, renames "Work + Buggu"→"Meeting Reet",
-  "Life"→"Relocation"). In ORIGINAL legacy schema — app migrates on restore.
+  "Life"→"Relocation"). In ORIGINAL legacy schema — migrations are retired
+  (`SCHEMA_MIGRATIONS` is empty), so restore now rejects these.
 - `mockups/` dir = user's own untracked mockups — keep out of commits.
 
 ## Future plans / open items
@@ -95,9 +93,6 @@ Everything learned building + verifying the itemized-transactions era. Read alon
 - **Perf:** `getSources`/`getApplicableTransactionRows` hydrate every txn+item to
   compute balances in JS — the emulator takes ~1 min on Sources. Candidate for
   SQL-side or cached/lazy balance computation. Cold-start init likewise heavy.
-- **Validation:** `SOURCE_VALIDATION_STALE_HOURS = 48` in `financeConstants.ts` is the
-  knob. Sweep runs inside `initializeDatabase` after migrations — also runs on
-  backup restore (intended).
 - `./run release` needs node on PATH; tags `v<version>` + uploads the APK at
   `android/app/build/outputs/apk/release/`. Never moves an existing tag — force-move
   manually when re-releasing.
