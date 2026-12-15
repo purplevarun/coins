@@ -32,11 +32,15 @@ const COMMON = {
 } as const;
 
 const HOME = {
+	AMOUNT_PLACEHOLDER: "—",
 	ANALYSIS_LABEL: "Analysis",
 	CARDS_LABEL: "Cards",
 	CATEGORIES_LABEL: "Categories",
 	INVESTMENTS_LABEL: "Investments",
+	NET_FOR: "Net for",
+	OPENS_ANALYSIS: "Opens analysis",
 	PASSWORDS_LABEL: "Passwords",
+	RECENT: "Recent",
 	SECTORS_LABEL: "Sectors",
 	SETTINGS: "Settings",
 	SOURCES_LABEL: "Sources",

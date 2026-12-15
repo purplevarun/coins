@@ -136,6 +136,9 @@ const formatDate = (timestamp: number): string =>
 		year: "numeric",
 	});
 
+const formatMonthYear = (date: Date): string =>
+	date.toLocaleString("en-IN", { month: "long", year: "numeric" });
+
 const formatDateTime = (timestamp: number): string =>
 	new Date(timestamp).toLocaleString("en-IN", {
 		day: "2-digit",
@@ -148,6 +151,7 @@ const formatDateTime = (timestamp: number): string =>
 const dateUtils = {
 	formatDate,
 	formatDateTime,
+	formatMonthYear,
 	getAnalysisDateRange,
 	getCustomDateRange,
 	getDayDateRange,

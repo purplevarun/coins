@@ -62,6 +62,7 @@ const { getAnalysisSummary } = analysisService;
 const { getFyStartMonth } = settingsService;
 const {
 	formatDate,
+	formatMonthYear,
 	getAnalysisDateRange,
 	getCustomDateRange,
 	shiftAnalysisAnchor,
@@ -104,10 +105,7 @@ const getPeriodTitle = (
 	fyStartMonth: number,
 ): string => {
 	if (period === "MONTH") {
-		return anchorDate.toLocaleString("en-IN", {
-			month: "long",
-			year: "numeric",
-		});
+		return formatMonthYear(anchorDate);
 	}
 	if (period === "YEAR") {
 		return String(anchorDate.getFullYear());

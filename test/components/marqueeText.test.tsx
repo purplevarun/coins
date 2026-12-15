@@ -74,7 +74,6 @@ describe("MarqueeText", () => {
 		const tree = MarqueeText({
 			children: "A very long label",
 			containerStyle: { flex: 0 },
-			isCentered: true,
 			style: { fontSize: 20 },
 		});
 		const box = findAllByType(tree, "View")[0];
@@ -86,20 +85,10 @@ describe("MarqueeText", () => {
 		);
 		const scroll = findAllByType(tree, "ScrollView")[0];
 		expect(scroll.props.scrollEnabled).toBe(false);
-		expect(scroll.props.contentContainerStyle).toEqual(
-			expect.objectContaining({ justifyContent: "center" }),
-		);
 		const text = findAllByType(tree, "CustomText")[0];
 		expect(text.props.numberOfLines).toBe(1);
 		expect(text.props.children).toBe("A very long label");
 		expect(text.props.style).toEqual({ fontSize: 20 });
-	});
-
-	it("leaves the track left-aligned by default", () => {
-		const tree = MarqueeText({ children: "x" });
-		expect(
-			findAllByType(tree, "ScrollView")[0].props.contentContainerStyle,
-		).toBeUndefined();
 	});
 
 	it("starts the ping-pong animation only when text overflows", () => {

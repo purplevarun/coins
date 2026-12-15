@@ -50,6 +50,7 @@ const themedStyles = createThemedStyles((COLORS) =>
 			alignItems: ALIGN.CENTER,
 			justifyContent: ALIGN.CENTER,
 			borderWidth: BORDER.THIN,
+			borderBottomWidth: BORDER.LIP_SM,
 			borderColor: COLORS.border,
 			backgroundColor: COLORS.surfaceRaised,
 		},

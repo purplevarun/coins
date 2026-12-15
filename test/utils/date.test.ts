@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 const {
 	formatDate,
 	formatDateTime,
+	formatMonthYear,
 	getAnalysisDateRange,
 	getCustomDateRange,
 	getFyDateRange,
@@ -221,5 +222,10 @@ describe("date utils", () => {
 
 		expect(formatDate(range.start)).toContain("2026");
 		expect(formatDateTime(range.end)).toContain("2026");
+	});
+
+	it("formats a date as its month and year", () => {
+		expect(formatMonthYear(new Date(2026, 11, 15))).toBe("December 2026");
+		expect(formatMonthYear(new Date(2027, 0, 1))).toBe("January 2027");
 	});
 });

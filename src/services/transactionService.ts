@@ -30,7 +30,7 @@ const {
 	updateTransactionRow,
 } = financeRepository;
 const { normalizeMoney, sumMoney } = moneyUtils;
-const { TRANSACTION_PAGE_SIZE } = appConstants;
+const { HOME_RECENT_TRANSACTION_COUNT, TRANSACTION_PAGE_SIZE } = appConstants;
 
 const getTransactions = async (
 	database: SQLiteDatabase,
@@ -56,6 +56,11 @@ const getTransactionPage = async (
 		hasMore: rows.length > TRANSACTION_PAGE_SIZE,
 	};
 };
+
+const getRecentTransactions = async (
+	database: SQLiteDatabase,
+): Promise<readonly Transaction[]> =>
+	getTransactionPageRows(database, HOME_RECENT_TRANSACTION_COUNT);
 
 const isLinkedTransaction = (
 	transaction: Transaction,
@@ -388,6 +393,7 @@ const getTransactionDisplayReason = (transaction: Transaction): string => {
 const transactionService = {
 	deleteTransaction,
 	getLinkedTransactions,
+	getRecentTransactions,
 	getTransaction,
 	getTransactionDisplayReason,
 	getTransactionPage,

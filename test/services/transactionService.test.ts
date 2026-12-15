@@ -105,6 +105,21 @@ describe("transactionService", () => {
 		expect(mocks.getTransactionPageRows).not.toHaveBeenCalled();
 	});
 
+	it("returns the three most recent transactions for the home screen", async () => {
+		const rows = [{ id: "a" }, { id: "b" }, { id: "c" }];
+		mocks.getTransactionPageRows.mockResolvedValueOnce(
+			rows as unknown as readonly Transaction[],
+		);
+
+		expect(await transactionService.getRecentTransactions(database)).toBe(
+			rows,
+		);
+		expect(mocks.getTransactionPageRows).toHaveBeenCalledExactlyOnceWith(
+			database,
+			3,
+		);
+	});
+
 	it.each([0, 1, 9, 10, 11])(
 		"returns at most ten transactions from %i rows and checks for another page",
 		async (count) => {

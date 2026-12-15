@@ -271,6 +271,26 @@ describe("presentational components", () => {
 		);
 	});
 
+	it("gives cards and header buttons a solid bottom edge", () => {
+		const card = GlassCard({ children: "x" }) as any;
+		expect(card.props.style[0]).toMatchObject({
+			borderWidth: 2,
+			borderBottomWidth: 5,
+		});
+		expect(card.props.style[0]).not.toHaveProperty("elevation");
+		expect(card.props.style[0]).not.toHaveProperty("shadowRadius");
+
+		const button = HeaderIconButton({
+			icon: "search-outline",
+			onPress: vi.fn(),
+			accessibilityLabel: "Search",
+		});
+		expect(button.props.style({ pressed: false })[0]).toMatchObject({
+			borderWidth: 1,
+			borderBottomWidth: 3,
+		});
+	});
+
 	it("covers ScreenContainer and ScreenList branches", () => {
 		(Platform as Pick<typeof Platform, "OS">).OS = "ios";
 		const scrollable = ScreenContainer({

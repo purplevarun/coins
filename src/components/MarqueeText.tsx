@@ -14,7 +14,6 @@ const MARQUEE_MS_PER_PX = 24;
 const MarqueeText = ({
 	children,
 	containerStyle,
-	isCentered = false,
 	style,
 	...props
 }: MarqueeTextProps): React.JSX.Element => {
@@ -68,9 +67,6 @@ const MarqueeText = ({
 			style={[styles.box, containerStyle]}
 		>
 			<ScrollView
-				contentContainerStyle={
-					isCentered ? styles.centeredTrack : undefined
-				}
 				horizontal
 				scrollEnabled={false}
 				showsHorizontalScrollIndicator={false}
@@ -105,10 +101,6 @@ const styles = StyleSheet.create({
 		flex: FLEX.FILL,
 		minWidth: 0,
 		overflow: OVERFLOW.HIDDEN,
-		justifyContent: ALIGN.CENTER,
-	},
-	centeredTrack: {
-		flexGrow: FLEX.FILL,
 		justifyContent: ALIGN.CENTER,
 	},
 	track: {

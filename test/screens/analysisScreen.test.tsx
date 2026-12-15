@@ -116,6 +116,8 @@ vi.mock("@/services/settingsService", () => ({
 vi.mock("@/utils/date", () => ({
 	default: {
 		formatDate: (value: number) => `date:${value}`,
+		formatMonthYear: (date: Date) =>
+			date.toLocaleString("en-IN", { month: "long", year: "numeric" }),
 		getAnalysisDateRange: serviceMocks.getAnalysisDateRange,
 		getCustomDateRange: serviceMocks.getCustomDateRange,
 		shiftAnalysisAnchor: serviceMocks.shiftAnalysisAnchor,

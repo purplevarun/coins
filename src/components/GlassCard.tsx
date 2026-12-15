@@ -8,7 +8,7 @@ import useThemedStyles from "@/hooks/useThemedStyles";
 import type GlassCardProps from "@/types/GlassCardProps";
 import createThemedStyles from "@/utils/createThemedStyles";
 
-const { BORDER, FLEX, OVERFLOW, RADIUS, SHADOW, SPACING } = styleConstants;
+const { BORDER, FLEX, OVERFLOW, RADIUS, SPACING } = styleConstants;
 
 const getAccentColor = (
 	COLORS: ThemeColors,
@@ -51,16 +51,9 @@ const themedStyles = createThemedStyles((COLORS) =>
 		wrapper: {
 			overflow: OVERFLOW.HIDDEN,
 			borderWidth: BORDER.THICK,
+			borderBottomWidth: BORDER.LIP,
 			borderRadius: RADIUS.S20,
 			backgroundColor: COLORS.glass,
-			shadowColor: COLORS.black,
-			shadowOpacity: SHADOW.OPACITY_SOFT,
-			shadowRadius: SHADOW.RADIUS_LG,
-			shadowOffset: {
-				width: SHADOW.OFFSET_X,
-				height: SHADOW.OFFSET_Y_SM,
-			},
-			elevation: SHADOW.ELEVATION_LOW,
 		},
 		content: {
 			flexGrow: FLEX.FILL,

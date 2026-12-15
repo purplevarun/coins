@@ -8,6 +8,8 @@ const ALIGN = {
 } as const;
 
 const BORDER = {
+	LIP: 5,
+	LIP_SM: 3,
 	THICK: 2,
 	THIN: 1,
 } as const;
@@ -110,16 +112,12 @@ const SCALE = {
 
 const SHADOW = {
 	ELEVATION_HIGH: 10,
-	ELEVATION_LOW: 4,
 	ELEVATION_MID: 6,
 	OFFSET_X: 0,
 	OFFSET_Y_LG: 12,
 	OFFSET_Y_MD: 10,
-	OFFSET_Y_SM: 8,
 	OPACITY: 0.35,
-	OPACITY_SOFT: 0.24,
 	OPACITY_STRONG: 0.5,
-	RADIUS_LG: 20,
 	RADIUS_MD: 18,
 	RADIUS_XL: 24,
 } as const;
