@@ -416,9 +416,8 @@ const themedStyles = createThemedStyles((COLORS) =>
 			flex: FLEX.FILL,
 		},
 		tile: {
-			flexDirection: FLEX.ROW,
-			alignItems: ALIGN.CENTER,
-			gap: SPACING.S10,
+			alignItems: ALIGN.START,
+			gap: SPACING.S8,
 		},
 		tileIcon: {
 			width: SIZES.S34,
@@ -433,7 +432,8 @@ const themedStyles = createThemedStyles((COLORS) =>
 			fontWeight: FONT_WEIGHT.BLACK,
 		},
 		tileTitleBox: {
-			flex: FLEX.FILL,
+			flex: FLEX.NONE,
+			alignSelf: FLEX.STRETCH,
 		},
 		recent: {
 			gap: SPACING.S10,

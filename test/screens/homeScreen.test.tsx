@@ -354,7 +354,15 @@ describe("HomeScreen", () => {
 			"Analysis",
 			"Vault",
 		]);
-		tiles.forEach((tile) => tile.props.onPress());
+		tiles.forEach((tile) => {
+			const content = tile.props.children.props.children;
+			expect(content.props.style).not.toHaveProperty("flexDirection");
+			expect(content.props.children[1].props.containerStyle).toEqual({
+				flex: 0,
+				alignSelf: "stretch",
+			});
+			tile.props.onPress();
+		});
 
 		expect(navigation.navigate).toHaveBeenCalledWith("GlobalSearch");
 		expect(navigation.navigate).toHaveBeenCalledWith("Settings");
