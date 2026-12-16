@@ -168,6 +168,40 @@ describe("advanced components", () => {
 		},
 	);
 
+	it("renders a compact single-line transaction row without a card", () => {
+		const transaction = {
+			...baseTransaction,
+			type: "TRANSFER",
+			destinationSourceName: "Bank",
+			destinationCurrencyCode: "USD",
+			toAmount: "2",
+			tripName: "Goa",
+		};
+		const regular = TransactionCard({
+			transaction,
+			onPress: vi.fn(),
+		} as any);
+		expect(findAllByType(regular, "GlassCard")).toHaveLength(1);
+		expect(hasTextContaining(regular, "-> USD:2")).toBe(true);
+		expect(hasTextContaining(regular, "Goa")).toBe(true);
+		expect(regular.props.style).toBeUndefined();
+
+		const compact = TransactionCard({
+			isCompact: true,
+			transaction,
+			onPress: vi.fn(),
+		} as any);
+		expect(findAllByType(compact, "GlassCard")).toHaveLength(0);
+		expect(hasTextContaining(compact, "-> USD:2")).toBe(false);
+		expect(hasTextContaining(compact, "Goa")).toBe(false);
+		expect(compact.props.style).toMatchObject({ flex: 1 });
+		const texts = findAllByType(compact, "CustomText");
+		expect(texts).toHaveLength(4);
+		expect(texts.every((text) => text.props.numberOfLines === 1)).toBe(
+			true,
+		);
+	});
+
 	it("covers TransactionCard icon/meta/amount branches", () => {
 		const onPress = vi.fn();
 		const onLongPress = vi.fn();

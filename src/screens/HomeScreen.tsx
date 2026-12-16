@@ -1,8 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
-import { useCallback, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Fragment, useCallback, useMemo, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import CustomText from "@/components/CustomText";
@@ -51,7 +51,11 @@ const {
 const {
 	DEFAULT_CURRENCY_CODE,
 	DEFAULT_HOME_VIEW,
+	HOME_RECENT_ROW_MIN_HEIGHT,
+	HOME_RECENT_TRANSACTION_COUNT,
 	HOME_SUMMARY_MONTH_COUNT,
+	HOME_TILE_MIN_HEIGHT,
+	HOME_VIEW,
 	HOME_VIEW_OPTIONS,
 } = appConstants;
 const { getAnalysisSummary } = analysisService;
@@ -193,7 +197,10 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 				...getPressableScaleStyle(pressed),
 			]}
 		>
-			<GlassCard contentStyle={styles.tileContent}>
+			<GlassCard
+				contentStyle={styles.tileContent}
+				style={styles.tileCard}
+			>
 				<View style={styles.tile}>
 					<View
 						style={[
@@ -236,105 +243,141 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 				edges={["top", "left", "right"]}
 				style={styles.safeArea}
 			>
-				<ScreenContainer>
-					<Header
-						onPressSearch={() =>
-							navigation.navigate("GlobalSearch")
-						}
-						onPressSettings={() => navigation.navigate("Settings")}
-					/>
-					{error ? <Notice message={error} tone="danger" /> : null}
-					<Pressable
-						accessibilityHint={MESSAGES.HOME.OPENS_ANALYSIS}
-						accessibilityRole="button"
-						onPress={() => navigation.navigate("Analysis")}
-						style={({ pressed }) => [
-							styles.hero,
-							...getPressableScaleStyle(pressed),
-						]}
+				<ScreenContainer isScrollable={false}>
+					<ScrollView
+						contentContainerStyle={styles.content}
+						showsVerticalScrollIndicator={false}
 					>
-						<CustomText style={styles.heroLabel}>
-							{`${MESSAGES.HOME.NET_FOR_LAST} ${HOME_SUMMARY_MONTH_COUNT} ${MESSAGES.HOME.MONTHS}`}
-						</CustomText>
-						<CustomText
-							adjustsFontSizeToFit
-							numberOfLines={1}
-							style={styles.heroAmount}
-						>
-							{formatSummaryAmount(
-								visibleSummary?.netProfit,
-								formatSignedMoney,
-							)}
-						</CustomText>
-						<View style={styles.heroInset}>
-							<View style={styles.heroMetric}>
-								<CustomText style={styles.heroMetricLabel}>
-									{MESSAGES.FINANCIAL_METRICS.INCOME}
-								</CustomText>
-								<CustomText
-									adjustsFontSizeToFit
-									numberOfLines={1}
-									style={[
-										styles.heroMetricValue,
-										{ color: COLORS.success },
-									]}
-								>
-									{formatSummaryAmount(
-										visibleSummary?.totalIncome,
-									)}
-								</CustomText>
-							</View>
-							<View style={styles.heroDivider} />
-							<View style={styles.heroMetric}>
-								<CustomText style={styles.heroMetricLabel}>
-									{MESSAGES.FINANCIAL_METRICS.EXPENSES}
-								</CustomText>
-								<CustomText
-									adjustsFontSizeToFit
-									numberOfLines={1}
-									style={[
-										styles.heroMetricValue,
-										{ color: COLORS.danger },
-									]}
-								>
-									{formatSummaryAmount(
-										visibleSummary?.totalExpense,
-									)}
-								</CustomText>
-							</View>
-						</View>
-					</Pressable>
-					{summary?.missingCurrencies.length ? (
-						<Notice
-							message={getMissingRatesMessage(
-								summary.missingCurrencies,
-							)}
-							tone="warning"
+						<Header
+							onPressSearch={() =>
+								navigation.navigate("GlobalSearch")
+							}
+							onPressSettings={() =>
+								navigation.navigate("Settings")
+							}
 						/>
-					) : null}
-					<SegmentedControl
-						onChange={setView}
-						options={HOME_VIEW_OPTIONS}
-						value={view}
-					/>
-					{view === DEFAULT_HOME_VIEW ? (
-						recentTransactions.length > 0 ? (
-							<>
-								{recentTransactions.map((transaction) => (
-									<TransactionCard
-										key={transaction.id}
-										onPress={() =>
-											navigation.navigate(
-												"TransactionForm",
-												{
-													transactionId:
-														transaction.id,
-												},
-											)
-										}
-										transaction={transaction}
-									/>
+						{error ? (
+							<Notice message={error} tone="danger" />
+						) : null}
+						<Pressable
+							accessibilityHint={MESSAGES.HOME.OPENS_ANALYSIS}
+							accessibilityRole="button"
+							onPress={() => navigation.navigate("Analysis")}
+							style={({ pressed }) => [
+								styles.hero,
+								...getPressableScaleStyle(pressed),
+							]}
+						>
+							<CustomText style={styles.heroLabel}>
+								{`${MESSAGES.HOME.NET_FOR_LAST} ${HOME_SUMMARY_MONTH_COUNT} ${MESSAGES.HOME.MONTHS}`}
+							</CustomText>
+							<CustomText
+								adjustsFontSizeToFit
+								numberOfLines={1}
+								style={styles.heroAmount}
+							>
+								{formatSummaryAmount(
+									visibleSummary?.netProfit,
+									formatSignedMoney,
+								)}
+							</CustomText>
+							<View style={styles.heroInset}>
+								<View style={styles.heroMetric}>
+									<CustomText style={styles.heroMetricLabel}>
+										{MESSAGES.FINANCIAL_METRICS.INCOME}
+									</CustomText>
+									<CustomText
+										adjustsFontSizeToFit
+										numberOfLines={1}
+										style={[
+											styles.heroMetricValue,
+											{ color: COLORS.success },
+										]}
+									>
+										{formatSummaryAmount(
+											visibleSummary?.totalIncome,
+										)}
+									</CustomText>
+								</View>
+								<View style={styles.heroDivider} />
+								<View style={styles.heroMetric}>
+									<CustomText style={styles.heroMetricLabel}>
+										{MESSAGES.FINANCIAL_METRICS.EXPENSES}
+									</CustomText>
+									<CustomText
+										adjustsFontSizeToFit
+										numberOfLines={1}
+										style={[
+											styles.heroMetricValue,
+											{ color: COLORS.danger },
+										]}
+									>
+										{formatSummaryAmount(
+											visibleSummary?.totalExpense,
+										)}
+									</CustomText>
+								</View>
+							</View>
+						</Pressable>
+						{summary?.missingCurrencies.length ? (
+							<Notice
+								message={getMissingRatesMessage(
+									summary.missingCurrencies,
+								)}
+								tone="warning"
+							/>
+						) : null}
+						<SegmentedControl
+							onChange={setView}
+							options={HOME_VIEW_OPTIONS}
+							value={view}
+						/>
+						{view === HOME_VIEW.MENU ? (
+							<View style={styles.grid}>
+								{tileRows.map((row, rowIndex) => (
+									<View key={rowIndex} style={styles.row}>
+										{row.map((tile) => renderTile(tile))}
+									</View>
 								))}
+							</View>
+						) : recentTransactions.length > 0 ? (
+							<View style={styles.recent}>
+								<GlassCard
+									contentStyle={styles.recentListContent}
+									style={{
+										flexBasis:
+											recentTransactions.length *
+											HOME_RECENT_ROW_MIN_HEIGHT,
+										flexGrow: recentTransactions.length,
+									}}
+								>
+									{recentTransactions.map(
+										(transaction, index) => (
+											<Fragment key={transaction.id}>
+												{index > 0 ? (
+													<View
+														style={
+															styles.recentDivider
+														}
+													/>
+												) : null}
+												<TransactionCard
+													isCompact
+													onPress={() =>
+														navigation.navigate(
+															"TransactionForm",
+															{
+																transactionId:
+																	transaction.id,
+															},
+														)
+													}
+													transaction={transaction}
+												/>
+											</Fragment>
+										),
+									)}
+								</GlassCard>
 								<Pressable
 									accessibilityRole="link"
 									hitSlop={SPACING.S12}
@@ -350,23 +393,29 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 										{MESSAGES.ANALYSIS.ALL_TRANSACTIONS}
 									</CustomText>
 								</Pressable>
-							</>
+								{recentTransactions.length <
+								HOME_RECENT_TRANSACTION_COUNT ? (
+									<View
+										style={{
+											flexGrow:
+												HOME_RECENT_TRANSACTION_COUNT -
+												recentTransactions.length,
+										}}
+									/>
+								) : null}
+							</View>
 						) : (
-							<EmptyState
-								icon="swap-horizontal-outline"
-								message={MESSAGES.TRANSACTIONS.EMPTY_MESSAGE}
-								title={MESSAGES.TRANSACTIONS.EMPTY_TITLE}
-							/>
-						)
-					) : (
-						<View style={styles.grid}>
-							{tileRows.map((row, rowIndex) => (
-								<View key={rowIndex} style={styles.row}>
-									{row.map((tile) => renderTile(tile))}
-								</View>
-							))}
-						</View>
-					)}
+							<View style={styles.recentEmpty}>
+								<EmptyState
+									icon="swap-horizontal-outline"
+									message={
+										MESSAGES.TRANSACTIONS.EMPTY_MESSAGE
+									}
+									title={MESSAGES.TRANSACTIONS.EMPTY_TITLE}
+								/>
+							</View>
+						)}
+					</ScrollView>
 				</ScreenContainer>
 			</SafeAreaView>
 		</LinearGradient>
@@ -380,6 +429,10 @@ const themedStyles = createThemedStyles((COLORS) =>
 		},
 		safeArea: {
 			flex: FLEX.FILL,
+		},
+		content: {
+			flexGrow: FLEX.FILL,
+			gap: SPACING.S14,
 		},
 		hero: {
 			gap: SPACING.S4,
@@ -434,16 +487,24 @@ const themedStyles = createThemedStyles((COLORS) =>
 			backgroundColor: COLORS.border,
 		},
 		grid: {
+			flexGrow: FLEX.FILL,
 			gap: SPACING.S10,
 		},
 		row: {
+			flexBasis: HOME_TILE_MIN_HEIGHT,
+			flexGrow: FLEX.FILL,
 			flexDirection: FLEX.ROW,
 			gap: SPACING.S10,
 		},
 		tileWrapper: {
 			flex: FLEX.FILL,
 		},
+		tileCard: {
+			flex: FLEX.FILL,
+		},
 		tileContent: {
+			flex: FLEX.FILL,
+			justifyContent: ALIGN.CENTER,
 			paddingVertical: SPACING.S12,
 			paddingHorizontal: SPACING.S8,
 		},
@@ -465,6 +526,23 @@ const themedStyles = createThemedStyles((COLORS) =>
 			fontWeight: FONT_WEIGHT.BLACK,
 			lineHeight: LINE_HEIGHT.S16,
 			textAlign: ALIGN.CENTER,
+		},
+		recent: {
+			flexGrow: FLEX.FILL,
+			gap: SPACING.S10,
+		},
+		recentListContent: {
+			flex: FLEX.FILL,
+			paddingVertical: SPACING.S0,
+			paddingHorizontal: SPACING.S0,
+		},
+		recentDivider: {
+			height: BORDER.THIN,
+			backgroundColor: COLORS.border,
+		},
+		recentEmpty: {
+			flexGrow: FLEX.FILL,
+			justifyContent: ALIGN.CENTER,
 		},
 		recentLink: {
 			alignSelf: ALIGN.CENTER,

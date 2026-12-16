@@ -105,7 +105,7 @@ describe("transactionService", () => {
 		expect(mocks.getTransactionPageRows).not.toHaveBeenCalled();
 	});
 
-	it("returns the three most recent transactions for the home screen", async () => {
+	it("returns the five most recent transactions for the home screen", async () => {
 		const rows = [{ id: "a" }, { id: "b" }, { id: "c" }];
 		mocks.getTransactionPageRows.mockResolvedValueOnce(
 			rows as unknown as readonly Transaction[],
@@ -116,7 +116,7 @@ describe("transactionService", () => {
 		);
 		expect(mocks.getTransactionPageRows).toHaveBeenCalledExactlyOnceWith(
 			database,
-			3,
+			5,
 		);
 	});
 

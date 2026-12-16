@@ -47,6 +47,7 @@ const getTransactionIcon = (
 const TransactionCard = ({
 	transaction,
 	categoryId,
+	isCompact = false,
 	onPress,
 	onLongPress,
 }: TransactionCardProps): React.JSX.Element => {
@@ -71,92 +72,107 @@ const TransactionCard = ({
 			? transaction.items.filter((item) => item.categoryId === categoryId)
 			: [];
 	const matchedCategory = matchedItems[0]?.categoryName;
+	const lineCount = isCompact ? 1 : undefined;
+	const date = (
+		<CustomText numberOfLines={lineCount} style={styles.date}>
+			{formatDate(transaction.transactionAt)}
+		</CustomText>
+	);
+	const row = (
+		<View style={[styles.row, isCompact && styles.compactRow]}>
+			<View
+				style={[
+					styles.typeIcon,
+					isCompact && styles.compactTypeIcon,
+					{
+						backgroundColor: `${color}20`,
+					},
+				]}
+			>
+				<Ionicons
+					color={color}
+					name={getTransactionIcon(transaction)}
+					size={isCompact ? 18 : 22}
+				/>
+			</View>
+			<View style={styles.details}>
+				<View style={styles.headingRow}>
+					{transaction.isApplicable === false ? (
+						<Ionicons
+							accessible
+							accessibilityRole="image"
+							accessibilityLabel={
+								MESSAGES.TRANSACTION_FORM.NOT_APPLICABLE
+							}
+							color={COLORS.warning}
+							name="warning"
+							size={20}
+						/>
+					) : null}
+					<CustomText numberOfLines={lineCount} style={styles.reason}>
+						{getTransactionDisplayReason(transaction)}
+					</CustomText>
+				</View>
+				<CustomText numberOfLines={lineCount} style={styles.meta}>
+					{transaction.classification === "INVESTMENT"
+						? hasItems
+							? categories
+							: transaction.investmentName
+						: transaction.type === "TRANSFER"
+							? `${transaction.sourceName} -> ${transaction.destinationSourceName ?? ""}`
+							: `${transaction.sourceName} · ${categories}`}
+				</CustomText>
+				{matchedCategory && transaction.items.length > 1 ? (
+					<CustomText
+						style={styles.meta}
+					>{`${matchedCategory}: ${formatMoney(sumMoney(matchedItems.map((item) => item.amount)), transaction.sourceCurrencyCode)} of ${formatMoney(transaction.amount, transaction.sourceCurrencyCode)}`}</CustomText>
+				) : null}
+				{!isCompact && transaction.tripName ? (
+					<CustomText style={styles.trip}>
+						{transaction.tripName}
+					</CustomText>
+				) : null}
+				{isCompact ? null : date}
+			</View>
+			<View style={styles.amountColumn}>
+				<CustomText
+					numberOfLines={lineCount}
+					style={[styles.amount, { color }]}
+				>
+					{transaction.type === "DEBIT"
+						? "-"
+						: transaction.type === "CREDIT"
+							? "+"
+							: ""}
+					{formatMoney(
+						transaction.amount,
+						transaction.sourceCurrencyCode,
+					)}
+				</CustomText>
+				{!isCompact &&
+				transaction.type === "TRANSFER" &&
+				transaction.toAmount &&
+				transaction.destinationCurrencyCode ? (
+					<CustomText style={styles.toAmount}>
+						{"-> "}
+						{formatMoney(
+							transaction.toAmount,
+							transaction.destinationCurrencyCode,
+						)}
+					</CustomText>
+				) : null}
+				{isCompact ? date : null}
+			</View>
+		</View>
+	);
 
 	return (
-		<Pressable onPress={onPress} onLongPress={onLongPress}>
-			<GlassCard>
-				<View style={styles.row}>
-					<View
-						style={[
-							styles.typeIcon,
-							{
-								backgroundColor: `${color}20`,
-							},
-						]}
-					>
-						<Ionicons
-							color={color}
-							name={getTransactionIcon(transaction)}
-							size={22}
-						/>
-					</View>
-					<View style={styles.details}>
-						<View style={styles.headingRow}>
-							{transaction.isApplicable === false ? (
-								<Ionicons
-									accessible
-									accessibilityRole="image"
-									accessibilityLabel={
-										MESSAGES.TRANSACTION_FORM.NOT_APPLICABLE
-									}
-									color={COLORS.warning}
-									name="warning"
-									size={20}
-								/>
-							) : null}
-							<CustomText style={styles.reason}>
-								{getTransactionDisplayReason(transaction)}
-							</CustomText>
-						</View>
-						<CustomText style={styles.meta}>
-							{transaction.classification === "INVESTMENT"
-								? hasItems
-									? categories
-									: transaction.investmentName
-								: transaction.type === "TRANSFER"
-									? `${transaction.sourceName} -> ${transaction.destinationSourceName ?? ""}`
-									: `${transaction.sourceName} · ${categories}`}
-						</CustomText>
-						{matchedCategory && transaction.items.length > 1 ? (
-							<CustomText
-								style={styles.meta}
-							>{`${matchedCategory}: ${formatMoney(sumMoney(matchedItems.map((item) => item.amount)), transaction.sourceCurrencyCode)} of ${formatMoney(transaction.amount, transaction.sourceCurrencyCode)}`}</CustomText>
-						) : null}
-						{transaction.tripName ? (
-							<CustomText style={styles.trip}>
-								{transaction.tripName}
-							</CustomText>
-						) : null}
-						<CustomText style={styles.date}>
-							{formatDate(transaction.transactionAt)}
-						</CustomText>
-					</View>
-					<View style={styles.amountColumn}>
-						<CustomText style={[styles.amount, { color }]}>
-							{transaction.type === "DEBIT"
-								? "-"
-								: transaction.type === "CREDIT"
-									? "+"
-									: ""}
-							{formatMoney(
-								transaction.amount,
-								transaction.sourceCurrencyCode,
-							)}
-						</CustomText>
-						{transaction.type === "TRANSFER" &&
-						transaction.toAmount &&
-						transaction.destinationCurrencyCode ? (
-							<CustomText style={styles.toAmount}>
-								{"-> "}
-								{formatMoney(
-									transaction.toAmount,
-									transaction.destinationCurrencyCode,
-								)}
-							</CustomText>
-						) : null}
-					</View>
-				</View>
-			</GlassCard>
+		<Pressable
+			onLongPress={onLongPress}
+			onPress={onPress}
+			style={isCompact ? styles.compact : undefined}
+		>
+			{isCompact ? row : <GlassCard>{row}</GlassCard>}
 		</Pressable>
 	);
 };
@@ -170,6 +186,19 @@ const themedStyles = createThemedStyles((COLORS) =>
 			flexDirection: FLEX.ROW,
 			alignItems: ALIGN.START,
 			gap: SPACING.S11,
+		},
+		compact: {
+			flex: FLEX.FILL,
+			justifyContent: ALIGN.CENTER,
+			paddingHorizontal: SPACING.S14,
+		},
+		compactRow: {
+			alignItems: ALIGN.CENTER,
+		},
+		compactTypeIcon: {
+			width: SIZES.S38,
+			height: SIZES.S38,
+			borderRadius: RADIUS.S12,
 		},
 		typeIcon: {
 			width: SIZES.S43,
