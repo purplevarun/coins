@@ -6,6 +6,7 @@ import { openDatabaseAsync, type SQLiteDatabase } from "expo-sqlite";
 
 const { DATABASE_NAME } = appConstants;
 const databasesBeingVacuumed = new WeakSet<SQLiteDatabase>();
+let initializedDatabase: Promise<SQLiteDatabase> | null = null;
 
 const vacuumDatabase = async (database: SQLiteDatabase): Promise<void> => {
 	if (databasesBeingVacuumed.has(database)) return;
@@ -17,7 +18,7 @@ const vacuumDatabase = async (database: SQLiteDatabase): Promise<void> => {
 	}
 };
 
-const initializeDatabase = async (): Promise<SQLiteDatabase> => {
+const openInitializedDatabase = async (): Promise<SQLiteDatabase> => {
 	const database = await openDatabaseAsync(DATABASE_NAME, {
 		useNewConnection: true,
 	});
@@ -29,6 +30,16 @@ const initializeDatabase = async (): Promise<SQLiteDatabase> => {
 		await database.closeAsync();
 		throw error;
 	}
+};
+
+const initializeDatabase = (): Promise<SQLiteDatabase> => {
+	initializedDatabase ??= openInitializedDatabase().catch(
+		(error: unknown) => {
+			initializedDatabase = null;
+			throw error;
+		},
+	);
+	return initializedDatabase;
 };
 
 export { vacuumDatabase };

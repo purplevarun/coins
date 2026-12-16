@@ -39,9 +39,8 @@ vi.mock("@/database/schema", () => ({
 	default: "SCHEMA_SQL",
 }));
 
-import initializeDatabase, {
-	vacuumDatabase,
-} from "@/database/initializeDatabase";
+let initializeDatabase: typeof import("@/database/initializeDatabase").default;
+let vacuumDatabase: typeof import("@/database/initializeDatabase").vacuumDatabase;
 
 describe("initializeDatabase", () => {
 	it.each([
@@ -55,7 +54,10 @@ describe("initializeDatabase", () => {
 		expect(closeAsync).toHaveBeenCalledOnce();
 	});
 
-	beforeEach(() => {
+	beforeEach(async () => {
+		vi.resetModules();
+		({ default: initializeDatabase, vacuumDatabase } =
+			await import("@/database/initializeDatabase"));
 		vi.useFakeTimers();
 		vi.setSystemTime(new Date(2026, 9, 19, 0, 5));
 		execAsync.mockClear();
@@ -81,6 +83,67 @@ describe("initializeDatabase", () => {
 		execAsync.mockRejectedValueOnce(new Error("upgrade failed"));
 		await expect(initializeDatabase()).rejects.toThrow("upgrade failed");
 		expect(closeAsync).toHaveBeenCalledOnce();
+	});
+
+	it("reuses the open connection when the app mounts again in the same process", async () => {
+		const first = await initializeDatabase();
+		const second = await initializeDatabase();
+
+		expect(second).toBe(first);
+		expect(openDatabaseAsync).toHaveBeenCalledOnce();
+		expect(execAsync).toHaveBeenCalledTimes(2);
+	});
+
+	it("shares one initialization between overlapping mounts", async () => {
+		const [first, second] = await Promise.all([
+			initializeDatabase(),
+			initializeDatabase(),
+		]);
+
+		expect(second).toBe(first);
+		expect(openDatabaseAsync).toHaveBeenCalledOnce();
+		expect(execAsync).toHaveBeenCalledTimes(2);
+	});
+
+	it("opens a fresh connection after a failed initialization", async () => {
+		execAsync.mockRejectedValueOnce(new Error("database is locked"));
+		await expect(initializeDatabase()).rejects.toThrow(
+			"database is locked",
+		);
+
+		const database = await initializeDatabase();
+
+		expect(database).toMatchObject({ execAsync });
+		expect(openDatabaseAsync).toHaveBeenCalledTimes(2);
+		expect(closeAsync).toHaveBeenCalledOnce();
+	});
+
+	it("fails overlapping mounts together, then reopens", async () => {
+		execAsync.mockRejectedValueOnce(new Error("database is locked"));
+		const results = await Promise.allSettled([
+			initializeDatabase(),
+			initializeDatabase(),
+		]);
+
+		expect(results.map((result) => result.status)).toEqual([
+			"rejected",
+			"rejected",
+		]);
+		expect(openDatabaseAsync).toHaveBeenCalledOnce();
+		expect(closeAsync).toHaveBeenCalledOnce();
+
+		await initializeDatabase();
+		expect(openDatabaseAsync).toHaveBeenCalledTimes(2);
+	});
+
+	it("retries after the database cannot be opened at all", async () => {
+		openDatabaseAsync.mockRejectedValueOnce(new Error("disk unavailable"));
+		await expect(initializeDatabase()).rejects.toThrow("disk unavailable");
+		expect(closeAsync).not.toHaveBeenCalled();
+
+		await initializeDatabase();
+		expect(openDatabaseAsync).toHaveBeenCalledTimes(2);
+		expect(execAsync).toHaveBeenCalledTimes(2);
 	});
 
 	it("compacts on every run", async () => {
