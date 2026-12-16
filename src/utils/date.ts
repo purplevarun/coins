@@ -40,6 +40,18 @@ const getLast12MonthsDateRange = (): DateRange => {
 	return { start, end };
 };
 
+const getRecentMonthsDateRange = (
+	anchorDate: Date,
+	monthCount: number,
+): DateRange => {
+	const year = anchorDate.getFullYear();
+	const month = anchorDate.getMonth();
+	return {
+		start: new Date(year, month - monthCount + 1, 1).getTime(),
+		end: new Date(year, month + 1, 1).getTime() - 1,
+	};
+};
+
 const getAnalysisDateRange = (
 	period: AnalysisPeriod,
 	anchorDate: Date,
@@ -157,6 +169,7 @@ const dateUtils = {
 	getDayDateRange,
 	getFyDateRange,
 	getLast12MonthsDateRange,
+	getRecentMonthsDateRange,
 	shiftDay,
 	shiftAnalysisAnchor,
 };

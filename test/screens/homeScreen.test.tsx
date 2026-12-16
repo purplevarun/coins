@@ -81,7 +81,6 @@ import HomeScreen, {
 	getPressableScaleStyle,
 	getTileIconBackgroundColor,
 } from "@/screens/HomeScreen";
-import dateUtils from "@/utils/date";
 
 const findByPredicate = (
 	node: any,
@@ -117,14 +116,12 @@ const transaction = { id: "transaction-1" };
 const setSummary = vi.fn();
 const setRecentTransactions = vi.fn();
 const setError = vi.fn();
-const setSummaryMonth = vi.fn();
 
 const renderHome = (
 	state: {
 		summary?: unknown;
 		recentTransactions?: readonly unknown[];
 		error?: string;
-		summaryMonth?: Date;
 	} = {},
 ): { tree: any; navigation: { navigate: ReturnType<typeof vi.fn> } } => {
 	reactMocks.useState
@@ -133,11 +130,7 @@ const renderHome = (
 			state.recentTransactions ?? [],
 			setRecentTransactions,
 		])
-		.mockReturnValueOnce([state.error ?? "", setError])
-		.mockImplementationOnce((initial: () => Date) => [
-			state.summaryMonth ?? initial(),
-			setSummaryMonth,
-		]);
+		.mockReturnValueOnce([state.error ?? "", setError]);
 	const navigation = { navigate: vi.fn() };
 	return { tree: HomeScreen({ navigation } as any), navigation };
 };
@@ -162,7 +155,7 @@ describe("HomeScreen", () => {
 		vi.useRealTimers();
 	});
 
-	it("loads this month's summary and the recent transactions on focus", async () => {
+	it("loads the last three months' summary and the recent transactions on focus", async () => {
 		renderHome();
 		await flushPromises();
 
@@ -170,10 +163,10 @@ describe("HomeScreen", () => {
 		expect(serviceMocks.getAnalysisSummary).toHaveBeenCalledWith(
 			"database",
 			{
-				dateRange: dateUtils.getAnalysisDateRange(
-					"MONTH",
-					new Date(2026, 11, 15),
-				),
+				dateRange: {
+					start: new Date(2026, 9, 1).getTime(),
+					end: new Date(2027, 0, 1).getTime() - 1,
+				},
 				isNativeCurrency: false,
 			},
 		);
@@ -181,9 +174,6 @@ describe("HomeScreen", () => {
 			"database",
 		);
 		expect(setSummary).toHaveBeenCalledWith(summary);
-		expect(setSummaryMonth).toHaveBeenCalledWith(
-			new Date(2026, 11, 15, 10, 30),
-		);
 		expect(setRecentTransactions).toHaveBeenCalledWith([transaction]);
 		expect(setError).toHaveBeenCalledWith("");
 	});
@@ -197,7 +187,6 @@ describe("HomeScreen", () => {
 
 		expect(setError).toHaveBeenCalledWith("database is locked");
 		expect(setSummary).not.toHaveBeenCalled();
-		expect(setSummaryMonth).not.toHaveBeenCalled();
 
 		vi.clearAllMocks();
 		serviceMocks.getAnalysisSummary.mockResolvedValue(summary);
@@ -216,7 +205,7 @@ describe("HomeScreen", () => {
 		});
 	});
 
-	it("shows the month's net, income and expenses and opens Analysis", () => {
+	it("shows the net, income and expenses and opens Analysis", () => {
 		const { tree, navigation } = renderHome({ summary });
 		const hero = findByPredicate(
 			tree,
@@ -224,7 +213,7 @@ describe("HomeScreen", () => {
 		)[0];
 		const heroText = JSON.stringify(hero);
 
-		expect(heroText).toContain("Net for December 2026");
+		expect(heroText).toContain("Net for the last 3 months");
 		expect(heroText).toContain("signed:12340");
 		expect(heroText).toContain("Income");
 		expect(heroText).toContain("₹84,000.00");
@@ -236,21 +225,20 @@ describe("HomeScreen", () => {
 		expect(navigation.navigate).toHaveBeenCalledWith("Analysis");
 	});
 
-	it("labels the hero with the month the totals were loaded for", () => {
-		vi.setSystemTime(new Date(2027, 0, 1, 0, 5));
+	it("shows a negative net with its sign", () => {
 		const { tree } = renderHome({
 			summary: { ...summary, netProfit: "-500" },
-			summaryMonth: new Date(2026, 11, 31),
 		});
-		const heroText = JSON.stringify(
-			findByPredicate(
-				tree,
-				(node) => node?.props?.accessibilityHint === "Opens analysis",
-			)[0],
-		);
 
-		expect(heroText).toContain("Net for December 2026");
-		expect(heroText).toContain("signed:-500");
+		expect(
+			JSON.stringify(
+				findByPredicate(
+					tree,
+					(node) =>
+						node?.props?.accessibilityHint === "Opens analysis",
+				)[0],
+			),
+		).toContain("signed:-500");
 	});
 
 	it("shows placeholders until the summary has loaded", () => {
@@ -262,12 +250,12 @@ describe("HomeScreen", () => {
 			)[0],
 		);
 
-		expect(heroText).toContain("Net for December 2026");
+		expect(heroText).toContain("Net for the last 3 months");
 		expect(heroText).not.toContain("₹");
 		expect(heroText.match(/—/g)).toHaveLength(3);
 	});
 
-	it("warns when exchange rates are missing from the month's totals", () => {
+	it("warns when exchange rates are missing from the totals", () => {
 		const { tree } = renderHome({
 			summary: { ...summary, missingCurrencies: ["USD", "EUR"] },
 		});
@@ -308,7 +296,12 @@ describe("HomeScreen", () => {
 		expect(JSON.stringify(link)).toContain("All transactions");
 		link.props.onPress();
 		expect(navigation.navigate).toHaveBeenCalledWith("Transactions");
-		expect(JSON.stringify(tree)).toContain("Recent");
+		const text = JSON.stringify(tree);
+		expect(text).toContain("Recent");
+		expect(text.indexOf("Net for the last 3 months")).toBeLessThan(
+			text.indexOf("Recent"),
+		);
+		expect(text.indexOf("Recent")).toBeLessThan(text.indexOf("Sectors"));
 	});
 
 	it("hides the recent section when there are no transactions", () => {

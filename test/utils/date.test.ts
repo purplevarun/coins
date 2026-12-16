@@ -10,6 +10,7 @@ const {
 	getCustomDateRange,
 	getFyDateRange,
 	getLast12MonthsDateRange,
+	getRecentMonthsDateRange,
 	shiftAnalysisAnchor,
 } = dateUtils;
 
@@ -222,6 +223,22 @@ describe("date utils", () => {
 
 		expect(formatDate(range.start)).toContain("2026");
 		expect(formatDateTime(range.end)).toContain("2026");
+	});
+
+	it("covers whole calendar months ending with the anchor's month", () => {
+		expect(getRecentMonthsDateRange(new Date(2026, 11, 15, 10), 3)).toEqual(
+			{
+				start: new Date(2026, 9, 1).getTime(),
+				end: new Date(2026, 11, 31, 23, 59, 59, 999).getTime(),
+			},
+		);
+		expect(getRecentMonthsDateRange(new Date(2027, 0, 10), 3)).toEqual({
+			start: new Date(2026, 10, 1).getTime(),
+			end: new Date(2027, 0, 31, 23, 59, 59, 999).getTime(),
+		});
+		expect(getRecentMonthsDateRange(new Date(2026, 1, 28), 1)).toEqual(
+			getAnalysisDateRange("MONTH", new Date(2026, 1, 28)),
+		);
 	});
 
 	it("formats a date as its month and year", () => {

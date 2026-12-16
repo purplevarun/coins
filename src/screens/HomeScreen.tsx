@@ -46,10 +46,10 @@ const {
 	SIZES,
 	SPACING,
 } = styleConstants;
-const { DEFAULT_CURRENCY_CODE } = appConstants;
+const { DEFAULT_CURRENCY_CODE, HOME_SUMMARY_MONTH_COUNT } = appConstants;
 const { getAnalysisSummary } = analysisService;
 const { getRecentTransactions } = transactionService;
-const { formatMonthYear, getAnalysisDateRange } = dateUtils;
+const { getRecentMonthsDateRange } = dateUtils;
 const { formatMoney } = moneyUtils;
 
 const getPressableScaleStyle = (
@@ -69,20 +69,20 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 		readonly Transaction[]
 	>([]);
 	const [error, setError] = useState("");
-	const [summaryMonth, setSummaryMonth] = useState(() => new Date());
 
 	const getScreenData = useCallback(async (): Promise<void> => {
-		const month = new Date();
 		try {
 			const [loadedSummary, loadedTransactions] = await Promise.all([
 				getAnalysisSummary(database, {
-					dateRange: getAnalysisDateRange("MONTH", month),
+					dateRange: getRecentMonthsDateRange(
+						new Date(),
+						HOME_SUMMARY_MONTH_COUNT,
+					),
 					isNativeCurrency: false,
 				}),
 				getRecentTransactions(database),
 			]);
 			setSummary(loadedSummary);
-			setSummaryMonth(month);
 			setRecentTransactions(loadedTransactions);
 			setError("");
 		} catch (caughtError: unknown) {
@@ -240,7 +240,7 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 						]}
 					>
 						<CustomText style={styles.heroLabel}>
-							{`${MESSAGES.HOME.NET_FOR} ${formatMonthYear(summaryMonth)}`}
+							{`${MESSAGES.HOME.NET_FOR_LAST} ${HOME_SUMMARY_MONTH_COUNT} ${MESSAGES.HOME.MONTHS}`}
 						</CustomText>
 						<CustomText
 							adjustsFontSizeToFit
@@ -298,13 +298,6 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 							tone="warning"
 						/>
 					) : null}
-					<View style={styles.grid}>
-						{tileRows.map((row, rowIndex) => (
-							<View key={rowIndex} style={styles.row}>
-								{row.map((tile) => renderTile(tile))}
-							</View>
-						))}
-					</View>
 					{recentTransactions.length > 0 ? (
 						<View style={styles.recent}>
 							<View style={styles.recentHeader}>
@@ -339,6 +332,13 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 							))}
 						</View>
 					) : null}
+					<View style={styles.grid}>
+						{tileRows.map((row, rowIndex) => (
+							<View key={rowIndex} style={styles.row}>
+								{row.map((tile) => renderTile(tile))}
+							</View>
+						))}
+					</View>
 				</ScreenContainer>
 			</SafeAreaView>
 		</LinearGradient>
