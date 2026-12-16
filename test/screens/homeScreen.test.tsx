@@ -418,6 +418,12 @@ describe("HomeScreen", () => {
 		)[0];
 		header.props.onPressSearch();
 		header.props.onPressSettings();
+		expect(
+			findByPredicate(
+				findByType(tree, "ScrollView")[0],
+				(node) => typeof node?.props?.onPressSearch === "function",
+			),
+		).toHaveLength(0);
 
 		expect(findByType(tree, "EmptyState")).toHaveLength(0);
 		const tiles = findTiles(tree);

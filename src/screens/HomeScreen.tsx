@@ -244,18 +244,17 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 				style={styles.safeArea}
 			>
 				<ScreenContainer isScrollable={false}>
+					<Header
+						onPressSearch={() =>
+							navigation.navigate("GlobalSearch")
+						}
+						onPressSettings={() => navigation.navigate("Settings")}
+					/>
 					<ScrollView
 						contentContainerStyle={styles.content}
 						showsVerticalScrollIndicator={false}
+						style={styles.scroll}
 					>
-						<Header
-							onPressSearch={() =>
-								navigation.navigate("GlobalSearch")
-							}
-							onPressSettings={() =>
-								navigation.navigate("Settings")
-							}
-						/>
 						{error ? (
 							<Notice message={error} tone="danger" />
 						) : null}
@@ -429,6 +428,9 @@ const themedStyles = createThemedStyles((COLORS) =>
 		},
 		safeArea: {
 			flex: FLEX.FILL,
+		},
+		scroll: {
+			marginTop: SPACING.S14,
 		},
 		content: {
 			flexGrow: FLEX.FILL,
