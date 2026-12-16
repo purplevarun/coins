@@ -114,7 +114,7 @@ describe("presentational components", () => {
 			expect(card.props.style[0].backgroundColor).toBe(
 				theme.colors.glass,
 			);
-			expect(card.props.children.props.style.backgroundColor).toBe(
+			expect(card.props.children.props.style[0].backgroundColor).toBe(
 				theme.colors.glass,
 			);
 			vi.mocked(useTheme).mockReturnValue(
@@ -266,9 +266,20 @@ describe("presentational components", () => {
 		expect(warning.props.style[1].borderColor).toBeTruthy();
 		const defaultCard = GlassCard({ children: "x" }) as any;
 		expect(defaultCard.props.style[1].borderColor).toBeTruthy();
-		expect(defaultCard.props.children.props.style).not.toHaveProperty(
+		expect(defaultCard.props.children.props.style[0]).not.toHaveProperty(
 			"flex",
 		);
+	});
+
+	it("lets a card override its content padding", () => {
+		const card = GlassCard({
+			children: "x",
+			contentStyle: { padding: 4 },
+		}) as any;
+		expect(card.props.children.props.style).toEqual([
+			expect.objectContaining({ padding: 16 }),
+			{ padding: 4 },
+		]);
 	});
 
 	it("gives cards and header buttons a solid bottom edge", () => {

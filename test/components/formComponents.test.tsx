@@ -348,6 +348,17 @@ describe("form components", () => {
 
 		const pressables = findAllByType(segmented, "Pressable");
 		expect(pressables).toHaveLength(4);
+		expect(
+			pressables.map((pressable) => [
+				pressable.props.accessibilityRole,
+				pressable.props.accessibilityState,
+			]),
+		).toEqual([
+			["button", { selected: true }],
+			["button", { selected: false }],
+			["button", { selected: false }],
+			["button", { selected: false }],
+		]);
 		expect(pressables[0]?.props.style[0]).toMatchObject({
 			flexBasis: "auto",
 			maxWidth: "100%",

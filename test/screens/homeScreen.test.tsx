@@ -56,8 +56,9 @@ vi.mock("@/components/GlassCard", () => ({
 vi.mock("@/components/Header", () => ({
 	default: (props: any) => ({ type: "Header", props }),
 }));
-vi.mock("@/components/MarqueeText", () => ({
-	default: (props: any) => ({ type: "MarqueeText", props }),
+vi.mock("@/components/EmptyState", () => ({ default: "EmptyState" }));
+vi.mock("@/components/SegmentedControl", () => ({
+	default: "SegmentedControl",
 }));
 vi.mock("@/components/Notice", () => ({ default: "Notice" }));
 vi.mock("@/components/ScreenContainer", () => ({ default: "ScreenContainer" }));
@@ -104,6 +105,14 @@ const findByPredicate = (
 const findByType = (node: any, type: string): any[] =>
 	findByPredicate(node, (candidate) => candidate?.type === type);
 
+const findTiles = (node: any): any[] =>
+	findByPredicate(
+		node,
+		(candidate) =>
+			candidate?.props?.accessibilityRole === "button" &&
+			candidate.props.accessibilityHint !== "Opens analysis",
+	);
+
 const summary = {
 	totalIncome: "84000",
 	totalExpense: "71660",
@@ -116,12 +125,14 @@ const transaction = { id: "transaction-1" };
 const setSummary = vi.fn();
 const setRecentTransactions = vi.fn();
 const setError = vi.fn();
+const setView = vi.fn();
 
 const renderHome = (
 	state: {
 		summary?: unknown;
 		recentTransactions?: readonly unknown[];
 		error?: string;
+		view?: string;
 	} = {},
 ): { tree: any; navigation: { navigate: ReturnType<typeof vi.fn> } } => {
 	reactMocks.useState
@@ -130,7 +141,11 @@ const renderHome = (
 			state.recentTransactions ?? [],
 			setRecentTransactions,
 		])
-		.mockReturnValueOnce([state.error ?? "", setError]);
+		.mockReturnValueOnce([state.error ?? "", setError])
+		.mockImplementationOnce((initial: string) => [
+			state.view ?? initial,
+			setView,
+		]);
 	const navigation = { navigate: vi.fn() };
 	return { tree: HomeScreen({ navigation } as any), navigation };
 };
@@ -275,6 +290,35 @@ describe("HomeScreen", () => {
 		expect(heroText.match(/—/g)).toHaveLength(3);
 	});
 
+	it("switches between recent transactions and the menu", () => {
+		const { tree } = renderHome({
+			summary,
+			recentTransactions: [transaction],
+		});
+		const control = findByType(tree, "SegmentedControl")[0];
+
+		expect(control.props.options).toEqual([
+			{ label: "Recent", value: "RECENT" },
+			{ label: "Menu", value: "MENU" },
+		]);
+		expect(control.props.value).toBe("RECENT");
+		control.props.onChange("MENU");
+		expect(setView).toHaveBeenCalledWith("MENU");
+		expect(findByType(tree, "TransactionCard")).toHaveLength(1);
+		expect(findTiles(tree)).toHaveLength(0);
+
+		const menu = renderHome({
+			summary,
+			recentTransactions: [transaction],
+			view: "MENU",
+		}).tree;
+		expect(findByType(menu, "SegmentedControl")[0].props.value).toBe(
+			"MENU",
+		);
+		expect(findByType(menu, "TransactionCard")).toHaveLength(0);
+		expect(findTiles(menu)).toHaveLength(9);
+	});
+
 	it("lists recent transactions with a link to all of them", () => {
 		const { tree, navigation } = renderHome({
 			summary,
@@ -296,17 +340,17 @@ describe("HomeScreen", () => {
 		expect(JSON.stringify(link)).toContain("All transactions");
 		link.props.onPress();
 		expect(navigation.navigate).toHaveBeenCalledWith("Transactions");
-		const text = JSON.stringify(tree);
-		expect(text).toContain("Recent");
-		expect(text.indexOf("Net for the last 3 months")).toBeLessThan(
-			text.indexOf("Recent"),
-		);
-		expect(text.indexOf("Recent")).toBeLessThan(text.indexOf("Sectors"));
+		expect(findByType(tree, "EmptyState")).toHaveLength(0);
 	});
 
-	it("hides the recent section when there are no transactions", () => {
+	it("explains an empty recent list instead of linking to it", () => {
 		const { tree } = renderHome({ summary });
 
+		expect(findByType(tree, "EmptyState")[0].props).toEqual({
+			icon: "swap-horizontal-outline",
+			message: "Add a general or investment transaction.",
+			title: "No transactions found",
+		});
 		expect(findByType(tree, "TransactionCard")).toHaveLength(0);
 		expect(
 			findByPredicate(
@@ -314,11 +358,10 @@ describe("HomeScreen", () => {
 				(node) => node?.props?.accessibilityRole === "link",
 			),
 		).toHaveLength(0);
-		expect(JSON.stringify(tree)).not.toContain("Recent");
 	});
 
-	it("scrolls, and keeps every section reachable from its tile", () => {
-		const { tree, navigation } = renderHome();
+	it("scrolls, and reaches every section from the three-column menu", () => {
+		const { tree, navigation } = renderHome({ view: "MENU" });
 
 		expect(
 			findByType(tree, "ScreenContainer")[0].props.isScrollable,
@@ -331,12 +374,8 @@ describe("HomeScreen", () => {
 		header.props.onPressSearch();
 		header.props.onPressSettings();
 
-		const tiles = findByPredicate(
-			tree,
-			(node) =>
-				node?.props?.accessibilityRole === "button" &&
-				node.props.accessibilityHint !== "Opens analysis",
-		);
+		expect(findByType(tree, "EmptyState")).toHaveLength(0);
+		const tiles = findTiles(tree);
 		expect(tiles.map((tile) => tile.props.accessibilityLabel)).toEqual([
 			"Transactions",
 			"Sources",
@@ -345,15 +384,31 @@ describe("HomeScreen", () => {
 			"Investments",
 			"Trips",
 			"Analysis",
-			"Vault",
+			"Cards",
+			"Passwords",
 		]);
+		const rows = findByPredicate(
+			tree,
+			(node) =>
+				Array.isArray(node?.props?.children) &&
+				node.props.children.length > 0 &&
+				node.props.children.every((child: any) =>
+					tiles.includes(child),
+				),
+		);
+		expect(rows.map((row) => row.props.children.length)).toEqual([3, 3, 3]);
 		tiles.forEach((tile) => {
-			const content = tile.props.children.props.children;
-			expect(content.props.style).not.toHaveProperty("flexDirection");
-			expect(content.props.children[1].props.containerStyle).toEqual({
-				flex: 0,
-				alignSelf: "stretch",
+			const card = tile.props.children;
+			expect(card.props.contentStyle).toMatchObject({
+				paddingHorizontal: 8,
 			});
+			const label = card.props.children.props.children[1];
+			expect(label.props).toMatchObject({
+				adjustsFontSizeToFit: true,
+				children: tile.props.accessibilityLabel,
+				numberOfLines: 1,
+			});
+			expect(label.props.style).toMatchObject({ lineHeight: 16 });
 			tile.props.onPress();
 		});
 
@@ -367,22 +422,29 @@ describe("HomeScreen", () => {
 		expect(navigation.navigate).toHaveBeenCalledWith("Trips");
 		expect(navigation.navigate).toHaveBeenCalledWith("Analysis");
 		expect(navigation.navigate).toHaveBeenCalledWith("Vault", {
+			kind: "CARD",
+		});
+		expect(navigation.navigate).toHaveBeenCalledWith("Vault", {
 			kind: "PASSWORD",
 		});
-		expect(navigation.navigate).toHaveBeenCalledTimes(10);
+		expect(navigation.navigate).toHaveBeenCalledTimes(11);
 	});
 
-	it("executes pressable style callbacks", () => {
+	it.each([
+		["RECENT", 2],
+		["MENU", 10],
+	])("executes pressable style callbacks in the %s view", (view, count) => {
 		const { tree } = renderHome({
 			summary,
 			recentTransactions: [transaction],
+			view,
 		});
 
 		const styledPressables = findByPredicate(
 			tree,
 			(node) => typeof node?.props?.style === "function",
 		);
-		expect(styledPressables).toHaveLength(10);
+		expect(styledPressables).toHaveLength(count);
 		styledPressables.forEach((node) => {
 			expect(Array.isArray(node.props.style({ pressed: true }))).toBe(
 				true,

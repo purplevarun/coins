@@ -29,6 +29,7 @@ const getAccentColor = (
 const GlassCard = ({
 	children,
 	accent = "default",
+	contentStyle,
 	style,
 }: GlassCardProps): ReactNode => {
 	const { colors: COLORS } = useTheme();
@@ -41,7 +42,7 @@ const GlassCard = ({
 				style,
 			]}
 		>
-			<View style={styles.content}>{children}</View>
+			<View style={[styles.content, contentStyle]}>{children}</View>
 		</View>
 	);
 };

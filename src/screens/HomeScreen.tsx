@@ -6,11 +6,12 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import CustomText from "@/components/CustomText";
+import EmptyState from "@/components/EmptyState";
 import GlassCard from "@/components/GlassCard";
 import Header from "@/components/Header";
-import MarqueeText from "@/components/MarqueeText";
 import Notice from "@/components/Notice";
 import ScreenContainer from "@/components/ScreenContainer";
+import SegmentedControl from "@/components/SegmentedControl";
 import TransactionCard from "@/components/TransactionCard";
 import appConstants from "@/constants/appConstants";
 import MESSAGES from "@/constants/messageConstants";
@@ -41,12 +42,18 @@ const {
 	FONT_VARIANT,
 	FONT_WEIGHT,
 	LETTER_SPACING,
+	LINE_HEIGHT,
 	RADIUS,
 	SCALE,
 	SIZES,
 	SPACING,
 } = styleConstants;
-const { DEFAULT_CURRENCY_CODE, HOME_SUMMARY_MONTH_COUNT } = appConstants;
+const {
+	DEFAULT_CURRENCY_CODE,
+	DEFAULT_HOME_VIEW,
+	HOME_SUMMARY_MONTH_COUNT,
+	HOME_VIEW_OPTIONS,
+} = appConstants;
 const { getAnalysisSummary } = analysisService;
 const { getRecentTransactions } = transactionService;
 const { getRecentMonthsDateRange } = dateUtils;
@@ -69,6 +76,7 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 		readonly Transaction[]
 	>([]);
 	const [error, setError] = useState("");
+	const [view, setView] = useState<string>(DEFAULT_HOME_VIEW);
 
 	const getScreenData = useCallback(async (): Promise<void> => {
 		try {
@@ -121,22 +129,20 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 					color: COLORS.blue,
 					handlePress: () => navigation.navigate("Sources"),
 				},
-			],
-			[
 				{
 					label: MESSAGES.HOME.CATEGORIES_LABEL,
 					icon: "pricetags-outline",
 					color: COLORS.warning,
 					handlePress: () => navigation.navigate("Categories"),
 				},
+			],
+			[
 				{
 					label: MESSAGES.HOME.SECTORS_LABEL,
 					icon: "grid-outline",
 					color: COLORS.periwinkle,
 					handlePress: () => navigation.navigate("Sectors"),
 				},
-			],
-			[
 				{
 					label: MESSAGES.HOME.INVESTMENTS_LABEL,
 					icon: "trending-up",
@@ -158,7 +164,14 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 					handlePress: () => navigation.navigate("Analysis"),
 				},
 				{
-					label: MESSAGES.HOME.VAULT_LABEL,
+					label: MESSAGES.HOME.CARDS_LABEL,
+					icon: "card-outline",
+					color: COLORS.orange,
+					handlePress: () =>
+						navigation.navigate("Vault", { kind: "CARD" }),
+				},
+				{
+					label: MESSAGES.HOME.PASSWORDS_LABEL,
 					icon: "lock-closed-outline",
 					color: COLORS.pink,
 					handlePress: () =>
@@ -180,7 +193,7 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 				...getPressableScaleStyle(pressed),
 			]}
 		>
-			<GlassCard>
+			<GlassCard contentStyle={styles.tileContent}>
 				<View style={styles.tile}>
 					<View
 						style={[
@@ -198,12 +211,13 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 							size={20}
 						/>
 					</View>
-					<MarqueeText
-						containerStyle={styles.tileTitleBox}
+					<CustomText
+						adjustsFontSizeToFit
+						numberOfLines={1}
 						style={styles.tileTitle}
 					>
 						{tile.label}
-					</MarqueeText>
+					</CustomText>
 				</View>
 			</GlassCard>
 		</Pressable>
@@ -298,12 +312,29 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 							tone="warning"
 						/>
 					) : null}
-					{recentTransactions.length > 0 ? (
-						<View style={styles.recent}>
-							<View style={styles.recentHeader}>
-								<CustomText style={styles.recentTitle}>
-									{MESSAGES.HOME.RECENT}
-								</CustomText>
+					<SegmentedControl
+						onChange={setView}
+						options={HOME_VIEW_OPTIONS}
+						value={view}
+					/>
+					{view === DEFAULT_HOME_VIEW ? (
+						recentTransactions.length > 0 ? (
+							<>
+								{recentTransactions.map((transaction) => (
+									<TransactionCard
+										key={transaction.id}
+										onPress={() =>
+											navigation.navigate(
+												"TransactionForm",
+												{
+													transactionId:
+														transaction.id,
+												},
+											)
+										}
+										transaction={transaction}
+									/>
+								))}
 								<Pressable
 									accessibilityRole="link"
 									hitSlop={SPACING.S12}
@@ -311,34 +342,31 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => {
 										navigation.navigate("Transactions")
 									}
 									style={({ pressed }) => [
+										styles.recentLink,
 										...getPressableScaleStyle(pressed),
 									]}
 								>
-									<CustomText style={styles.recentLink}>
+									<CustomText style={styles.recentLinkText}>
 										{MESSAGES.ANALYSIS.ALL_TRANSACTIONS}
 									</CustomText>
 								</Pressable>
-							</View>
-							{recentTransactions.map((transaction) => (
-								<TransactionCard
-									key={transaction.id}
-									onPress={() =>
-										navigation.navigate("TransactionForm", {
-											transactionId: transaction.id,
-										})
-									}
-									transaction={transaction}
-								/>
+							</>
+						) : (
+							<EmptyState
+								icon="swap-horizontal-outline"
+								message={MESSAGES.TRANSACTIONS.EMPTY_MESSAGE}
+								title={MESSAGES.TRANSACTIONS.EMPTY_TITLE}
+							/>
+						)
+					) : (
+						<View style={styles.grid}>
+							{tileRows.map((row, rowIndex) => (
+								<View key={rowIndex} style={styles.row}>
+									{row.map((tile) => renderTile(tile))}
+								</View>
 							))}
 						</View>
-					) : null}
-					<View style={styles.grid}>
-						{tileRows.map((row, rowIndex) => (
-							<View key={rowIndex} style={styles.row}>
-								{row.map((tile) => renderTile(tile))}
-							</View>
-						))}
-					</View>
+					)}
 				</ScreenContainer>
 			</SafeAreaView>
 		</LinearGradient>
@@ -415,9 +443,13 @@ const themedStyles = createThemedStyles((COLORS) =>
 		tileWrapper: {
 			flex: FLEX.FILL,
 		},
+		tileContent: {
+			paddingVertical: SPACING.S12,
+			paddingHorizontal: SPACING.S8,
+		},
 		tile: {
-			alignItems: ALIGN.START,
-			gap: SPACING.S8,
+			alignItems: ALIGN.CENTER,
+			gap: SPACING.S6,
 		},
 		tileIcon: {
 			width: SIZES.S34,
@@ -427,29 +459,17 @@ const themedStyles = createThemedStyles((COLORS) =>
 			justifyContent: ALIGN.CENTER,
 		},
 		tileTitle: {
-			color: COLORS.text,
-			fontSize: FONT_SIZE.S15,
-			fontWeight: FONT_WEIGHT.BLACK,
-		},
-		tileTitleBox: {
-			flex: FLEX.NONE,
 			alignSelf: FLEX.STRETCH,
-		},
-		recent: {
-			gap: SPACING.S10,
-		},
-		recentHeader: {
-			flexDirection: FLEX.ROW,
-			alignItems: ALIGN.CENTER,
-			justifyContent: ALIGN.SPACE_BETWEEN,
-		},
-		recentTitle: {
 			color: COLORS.text,
-			fontSize: FONT_SIZE.S18,
+			fontSize: FONT_SIZE.S12,
 			fontWeight: FONT_WEIGHT.BLACK,
-			letterSpacing: LETTER_SPACING.SNUG,
+			lineHeight: LINE_HEIGHT.S16,
+			textAlign: ALIGN.CENTER,
 		},
 		recentLink: {
+			alignSelf: ALIGN.CENTER,
+		},
+		recentLinkText: {
 			color: COLORS.primary,
 			fontSize: FONT_SIZE.S13,
 			fontWeight: FONT_WEIGHT.BOLD,

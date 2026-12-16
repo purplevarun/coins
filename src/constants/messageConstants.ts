@@ -41,7 +41,6 @@ const HOME = {
 	NET_FOR_LAST: "Net for the last",
 	OPENS_ANALYSIS: "Opens analysis",
 	PASSWORDS_LABEL: "Passwords",
-	RECENT: "Recent",
 	SECTORS_LABEL: "Sectors",
 	SETTINGS: "Settings",
 	SOURCES_LABEL: "Sources",

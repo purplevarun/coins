@@ -20,6 +20,8 @@ const SegmentedControl = ({
 
 				return (
 					<Pressable
+						accessibilityRole="button"
+						accessibilityState={{ selected: isSelected }}
 						key={option.value}
 						onPress={() => onChange(option.value)}
 						style={[
