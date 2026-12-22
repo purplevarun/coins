@@ -32,13 +32,20 @@ const openInitializedDatabase = async (): Promise<SQLiteDatabase> => {
 	}
 };
 
-const initializeDatabase = (): Promise<SQLiteDatabase> => {
-	initializedDatabase ??= openInitializedDatabase().catch(
-		(error: unknown) => {
+const initializeDatabase = async (): Promise<SQLiteDatabase> => {
+	if (initializedDatabase) {
+		try {
+			const database = await initializedDatabase;
+			await database.execAsync("SELECT 1;");
+			return database;
+		} catch {
 			initializedDatabase = null;
-			throw error;
-		},
-	);
+		}
+	}
+	initializedDatabase = openInitializedDatabase().catch((error: unknown) => {
+		initializedDatabase = null;
+		throw error;
+	});
 	return initializedDatabase;
 };
 

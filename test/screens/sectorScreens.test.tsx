@@ -210,6 +210,8 @@ describe("SectorsScreen", () => {
 		Object.values(hookMocks).forEach((mockFn) => mockFn.mockReset());
 		serviceMocks.getSectors.mockResolvedValue([]);
 		serviceMocks.deleteSector.mockResolvedValue(undefined);
+		serviceMocks.getSectorCategoryOwners.mockResolvedValue(new Map());
+		serviceMocks.getCategories.mockResolvedValue([]);
 	});
 
 	it("loads sectors, renders items and navigates to the form", async () => {
@@ -317,6 +319,54 @@ describe("SectorsScreen", () => {
 		)[0];
 		addButton.props.onPress();
 		expect(navigation.navigate).toHaveBeenCalledWith("SectorForm");
+	});
+
+	it("warns when categories are not mapped to a sector", async () => {
+		const navigation = { navigate: vi.fn(), setOptions: vi.fn() };
+		const { tree } = renderSectors(
+			navigation,
+			new Map<number, unknown>([[7, { total: 45, unmapped: 3 }]]),
+		);
+		await flush();
+		const header = findByPredicate(
+			tree,
+			(node) => node?.type === ScreenList,
+		)[0].props.ListHeaderComponent;
+		const notices = findByPredicate(
+			header,
+			(node) => node?.type === Notice,
+		);
+		expect(notices).toHaveLength(1);
+		expect(notices[0].props.tone).toBe("warning");
+		expect(notices[0].props.message).toBe(
+			"3 out of 45 categories are not yet mapped to a sector.",
+		);
+	});
+
+	it("computes unmapped count from owners and categories", async () => {
+		const navigation = { navigate: vi.fn(), setOptions: vi.fn() };
+		serviceMocks.getSectorCategoryOwners.mockResolvedValue(
+			new Map([
+				["cat1", "Home"],
+				["cat3", "Travel"],
+			]),
+		);
+		serviceMocks.getCategories.mockResolvedValue([
+			{ id: "cat1", kind: "EXPENSE", name: "A" },
+			{ id: "cat2", kind: "EXPENSE", name: "B" },
+			{ id: "cat3", kind: "INCOME", name: "C" },
+			{ id: "cat4", kind: "EXPENSE", name: "D" },
+		]);
+		const { harness } = renderSectors(navigation);
+		await flush();
+		expect(serviceMocks.getSectorCategoryOwners).toHaveBeenCalledWith({
+			id: "db",
+		});
+		expect(serviceMocks.getCategories).toHaveBeenCalledWith({ id: "db" });
+		expect(harness.setters.get(7)).toHaveBeenCalledWith({
+			total: 4,
+			unmapped: 2,
+		});
 	});
 
 	it("sorts sectors most negative first and colors spend values", async () => {

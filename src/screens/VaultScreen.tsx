@@ -21,6 +21,7 @@ import GlassCard from "@/components/GlassCard";
 import HeaderIconButton from "@/components/HeaderIconButton";
 import ListHeader from "@/components/ListHeader";
 import Notice from "@/components/Notice";
+import PaymentCard from "@/components/PaymentCard";
 import ScreenList from "@/components/ScreenList";
 import SearchBar from "@/components/SearchBar";
 import SegmentedControl from "@/components/SegmentedControl";
@@ -33,6 +34,7 @@ import useThemedStyles from "@/hooks/useThemedStyles";
 import cardService from "@/services/cardService";
 import passwordService from "@/services/passwordService";
 import type CardEntry from "@/types/CardEntry";
+import type CardType from "@/types/CardType";
 import type PasswordEntry from "@/types/PasswordEntry";
 import type VaultEntryLabel from "@/types/VaultEntryLabel";
 import type VaultKind from "@/types/VaultKind";
@@ -46,20 +48,15 @@ const { deleteCard, getCards } = cardService;
 const { deletePassword, getPasswords } = passwordService;
 const { formatDate } = dateUtils;
 
-const CARD_TYPE_LABEL: Record<string, string> = {
-	DEBIT_CARD: MESSAGES.VAULT.DEBIT_CARD,
-	CREDIT_CARD: MESSAGES.VAULT.CREDIT_CARD,
-	IDENTITY_CARD: MESSAGES.VAULT.IDENTITY_CARD,
-};
-
 const VAULT_ENTRY_LABEL: Record<VaultKind, VaultEntryLabel> = {
 	PASSWORD: { one: "password", many: "passwords" },
 	CARD: { one: "card", many: "cards" },
 };
 
-const VAULT_TAB_OPTIONS = [
-	{ label: MESSAGES.HOME.PASSWORDS_LABEL, value: "PASSWORD" },
-	{ label: MESSAGES.HOME.CARDS_LABEL, value: "CARD" },
+const CARD_TAB_OPTIONS = [
+	{ label: MESSAGES.VAULT.IDENTITY_TAB, value: "IDENTITY_CARD" },
+	{ label: MESSAGES.VAULT.CREDIT_TAB, value: "CREDIT_CARD" },
+	{ label: MESSAGES.VAULT.DEBIT_TAB, value: "DEBIT_CARD" },
 ];
 
 const getVaultFormParams = (
@@ -70,14 +67,12 @@ const getVaultFormParams = (
 const getPasswordSubtitle = (username: string): string =>
 	username || MESSAGES.VAULT.NO_USERNAME;
 
-const getCardSubtitle = (cardType: string, network: string): string =>
-	`${CARD_TYPE_LABEL[cardType] ?? cardType}${network ? ` · ${network}` : ""}`;
-
 const getVaultListData = (
 	kind: VaultKind,
 	passwords: readonly PasswordEntry[],
 	cards: readonly CardEntry[],
 	normalizedSearch: string,
+	cardTypeTab: CardType,
 ): readonly VaultListItem[] => {
 	if (kind === "PASSWORD") {
 		return passwords
@@ -88,36 +83,15 @@ const getVaultListData = (
 			)
 			.map((entry) => ({ kind: "PASSWORD" as const, entry }));
 	}
-	const filtered = cards.filter((entry) =>
-		`${entry.name} ${entry.network} ${entry.cardNumber} ${entry.cardType}`
-			.toLowerCase()
-			.includes(normalizedSearch),
-	);
-	const sections = new Map<string, CardEntry[]>();
-	for (const entry of filtered) {
-		const label = CARD_TYPE_LABEL[entry.cardType] ?? entry.cardType;
-		const group = sections.get(label);
-		if (group) {
-			group.push(entry);
-		} else {
-			sections.set(label, [entry]);
-		}
-	}
-	const knownLabels = Object.values(CARD_TYPE_LABEL);
-	const getLabelOrder = (label: string): number => {
-		const index = knownLabels.indexOf(label);
-		return index === -1 ? knownLabels.length : index;
-	};
-	const orderedGroups = [...sections.entries()].sort(
-		([a], [b]) => getLabelOrder(a) - getLabelOrder(b),
-	);
-	return orderedGroups.flatMap(([label, group]): VaultListItem[] => [
-		{ kind: "CARD_HEADER" as const, label },
-		...group.map((entry): VaultListItem => ({
-			kind: "CARD" as const,
-			entry,
-		})),
-	]);
+	return cards
+		.filter(
+			(entry) =>
+				entry.cardType === cardTypeTab &&
+				`${entry.name} ${entry.network} ${entry.cardNumber} ${entry.cardType}`
+					.toLowerCase()
+					.includes(normalizedSearch),
+		)
+		.map((entry): VaultListItem => ({ kind: "CARD" as const, entry }));
 };
 
 const maskValue = (value: string): string => value.replace(/\S/g, "•");
@@ -174,6 +148,7 @@ const VaultScreen = ({
 	const [revealedIds, setRevealedIds] = useState<ReadonlySet<string>>(
 		new Set(),
 	);
+	const [cardTypeTab, setCardTypeTab] = useState<CardType>("IDENTITY_CARD");
 
 	const getScreenData = useCallback(async (): Promise<void> => {
 		try {
@@ -270,22 +245,24 @@ const VaultScreen = ({
 	);
 
 	const normalizedSearch = searchDebounced.trim().toLowerCase();
-	const entryCount = kind === "PASSWORD" ? passwords.length : cards.length;
+	const entryCount =
+		kind === "PASSWORD"
+			? passwords.length
+			: cards.filter((entry) => entry.cardType === cardTypeTab).length;
 	const listData = useMemo(
 		(): readonly VaultListItem[] =>
-			getVaultListData(kind, passwords, cards, normalizedSearch),
-		[cards, kind, normalizedSearch, passwords],
+			getVaultListData(
+				kind,
+				passwords,
+				cards,
+				normalizedSearch,
+				cardTypeTab,
+			),
+		[cards, cardTypeTab, kind, normalizedSearch, passwords],
 	);
 
 	const renderVaultItem = useCallback(
 		({ item }: ListItemProps<VaultListItem>): React.JSX.Element => {
-			if (item.kind === "CARD_HEADER") {
-				return (
-					<CustomText style={styles.sectionTitle}>
-						{item.label}
-					</CustomText>
-				);
-			}
 			if (item.kind === "PASSWORD") {
 				const entry = item.entry;
 				const isRevealed = revealedIds.has(entry.id);
@@ -371,91 +348,66 @@ const VaultScreen = ({
 			const entry = item.entry;
 			const isRevealed = revealedIds.has(entry.id);
 			return (
-				<Pressable
-					onPress={() =>
-						navigation.navigate(
-							"VaultForm",
-							getVaultFormParams("CARD", entry.id),
-						)
-					}
-				>
-					<GlassCard>
-						<View style={styles.headingRow}>
+				<View style={styles.cardItem}>
+					<View style={styles.cardWrap}>
+						<PaymentCard
+							card={entry}
+							isRevealed={isRevealed}
+							onCopy={(value, label) =>
+								void handleCopy(value, label)
+							}
+						/>
+					</View>
+					<View style={styles.cardActions}>
+						<Pressable
+							accessibilityLabel={isRevealed ? "Hide" : "View"}
+							accessibilityRole="button"
+							onPress={() => toggleRevealed(entry.id)}
+							style={styles.cardActionBtn}
+						>
+							<Ionicons
+								color={COLORS.textMuted}
+								name={
+									isRevealed
+										? "eye-off-outline"
+										: "eye-outline"
+								}
+								size={20}
+							/>
+						</Pressable>
+						<Pressable
+							accessibilityLabel={MESSAGES.COMMON.EDIT}
+							accessibilityRole="button"
+							onPress={() =>
+								navigation.navigate(
+									"VaultForm",
+									getVaultFormParams("CARD", entry.id),
+								)
+							}
+							style={styles.cardActionBtn}
+						>
+							<Ionicons
+								color={COLORS.textMuted}
+								name="create-outline"
+								size={20}
+							/>
+						</Pressable>
+						<Pressable
+							accessibilityLabel={MESSAGES.COMMON.DELETE}
+							accessibilityRole="button"
+							onPress={() =>
+								handleDelete(entry.id, entry.name, "CARD")
+							}
+							style={styles.cardActionBtn}
+						>
 							<Ionicons
 								color={COLORS.danger}
-								name="card-outline"
-								size={23}
+								name="trash-outline"
+								size={20}
 							/>
-							<View style={styles.details}>
-								<CustomText style={styles.title}>
-									{entry.name}
-								</CustomText>
-								<CustomText style={styles.meta}>
-									{getCardSubtitle(
-										entry.cardType,
-										entry.network,
-									)}
-								</CustomText>
-							</View>
-
-							<Pressable
-								accessibilityLabel={
-									isRevealed
-										? MESSAGES.VAULT.HIDE_CARD_DETAILS
-										: MESSAGES.VAULT.SHOW_CARD_DETAILS
-								}
-								onPress={() => toggleRevealed(entry.id)}
-								style={styles.revealBtn}
-							>
-								<Ionicons
-									color={COLORS.primaryBright}
-									name={
-										isRevealed
-											? "eye-off-outline"
-											: "eye-outline"
-									}
-									size={20}
-								/>
-							</Pressable>
-						</View>
-						<View style={styles.cardFields}>
-							<CopyRow
-								isMasked={!isRevealed}
-								label={MESSAGES.VAULT.CARD_NUMBER}
-								onCopy={(v, l) => void handleCopy(v, l)}
-								value={entry.cardNumber}
-							/>
-							<CopyRow
-								isMasked={!isRevealed}
-								label={MESSAGES.VAULT.EXPIRY}
-								value={entry.expiry}
-							/>
-							<CopyRow
-								isMasked={!isRevealed}
-								label={MESSAGES.COMPONENTS.CVV}
-								onCopy={(v, l) => void handleCopy(v, l)}
-								value={entry.cvv}
-							/>
-							<CopyRow
-								isMasked={!isRevealed}
-								label={MESSAGES.COMPONENTS.PIN}
-								onCopy={(v, l) => void handleCopy(v, l)}
-								value={entry.pin}
-							/>
-						</View>
-						<View style={styles.actions}>
-							<AppButton
-								icon="trash-outline"
-								isCompact
-								label={MESSAGES.COMMON.DELETE}
-								onPress={() =>
-									handleDelete(entry.id, entry.name, "CARD")
-								}
-								variant="danger"
-							/>
-						</View>
-					</GlassCard>
-				</Pressable>
+						</Pressable>
+					</View>
+				</View>
 			);
 		},
 		[
@@ -469,16 +421,21 @@ const VaultScreen = ({
 		],
 	);
 
+	const renderCardSeparator = useCallback(
+		() => <View style={styles.cardSeparator} />,
+		[styles],
+	);
+
 	const listHeader = useMemo(
 		() => (
 			<ListHeader>
-				<SegmentedControl
-					onChange={(value) =>
-						navigation.setParams({ kind: value as VaultKind })
-					}
-					options={VAULT_TAB_OPTIONS}
-					value={kind}
-				/>
+				{kind === "CARD" ? (
+					<SegmentedControl
+						onChange={(value) => setCardTypeTab(value as CardType)}
+						options={CARD_TAB_OPTIONS}
+						value={cardTypeTab}
+					/>
+				) : null}
 				{searchVisible ? (
 					<SearchBar
 						onChangeText={setSearchQuery}
@@ -497,11 +454,11 @@ const VaultScreen = ({
 			</ListHeader>
 		),
 		[
+			cardTypeTab,
 			entryCount,
 			error,
 			kind,
 			message,
-			navigation,
 			searchQuery,
 			searchVisible,
 			styles,
@@ -530,14 +487,13 @@ const VaultScreen = ({
 	return (
 		<View style={styles.screen}>
 			<ScreenList
+				ItemSeparatorComponent={
+					kind === "CARD" ? renderCardSeparator : undefined
+				}
 				ListEmptyComponent={listEmpty}
 				ListHeaderComponent={listHeader}
 				data={listData}
-				keyExtractor={(item) =>
-					item.kind === "CARD_HEADER"
-						? `header:${item.label}`
-						: item.entry.id
-				}
+				keyExtractor={(item) => item.entry.id}
 				renderItem={renderVaultItem}
 			/>
 			<FloatingAddButton
@@ -551,11 +507,13 @@ const VaultScreen = ({
 
 const {
 	ALIGN,
+	BORDER,
 	FLEX,
 	FONT_SIZE,
 	FONT_VARIANT,
 	FONT_WEIGHT,
 	LETTER_SPACING,
+	RADIUS,
 	SPACING,
 	TEXT_TRANSFORM,
 } = styleConstants;
@@ -580,14 +538,6 @@ const themedStyles = createThemedStyles((COLORS) =>
 			fontSize: FONT_SIZE.S16,
 			fontWeight: FONT_WEIGHT.BLACK,
 		},
-		sectionTitle: {
-			color: COLORS.textDim,
-			fontSize: FONT_SIZE.S11,
-			fontWeight: FONT_WEIGHT.BOLD,
-			textTransform: TEXT_TRANSFORM.UPPERCASE,
-			letterSpacing: LETTER_SPACING.WIDE,
-			marginTop: SPACING.S8,
-		},
 		meta: {
 			color: COLORS.textMuted,
 			fontSize: FONT_SIZE.S12,
@@ -603,9 +553,31 @@ const themedStyles = createThemedStyles((COLORS) =>
 			gap: SPACING.S8,
 			marginTop: SPACING.S13,
 		},
+		cardActionBtn: {
+			borderColor: COLORS.border,
+			borderRadius: RADIUS.S12,
+			borderWidth: BORDER.THIN,
+			padding: SPACING.S8,
+		},
+		cardActions: {
+			alignItems: ALIGN.CENTER,
+			flex: FLEX.FILL,
+			justifyContent: ALIGN.SPACE_EVENLY,
+		},
 		cardFields: {
 			marginTop: SPACING.S12,
 			gap: SPACING.S8,
+		},
+		cardItem: {
+			flexDirection: FLEX.ROW,
+		},
+		cardSeparator: {
+			backgroundColor: COLORS.border,
+			height: BORDER.THIN,
+			marginVertical: SPACING.S10,
+		},
+		cardWrap: {
+			width: "80%",
 		},
 		copyRow: {
 			flexDirection: FLEX.ROW,
@@ -632,18 +604,13 @@ const themedStyles = createThemedStyles((COLORS) =>
 		copyBtn: {
 			padding: SPACING.S8,
 		},
-		revealBtn: {
-			padding: SPACING.S8,
-		},
 	}),
 );
 
 export default VaultScreen;
 
 export {
-	CARD_TYPE_LABEL,
 	CopyRow,
-	getCardSubtitle,
 	getPasswordSubtitle,
 	getVaultFormParams,
 	getVaultListData,

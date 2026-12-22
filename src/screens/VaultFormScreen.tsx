@@ -23,6 +23,30 @@ import getErrorMessage from "@/utils/error";
 const { deleteCard, getCard, saveCard } = cardService;
 const { deletePassword, getPassword, savePassword } = passwordService;
 
+const formatCardNumberInput = (digits: string): string => {
+	const sizes = /^3[47]/.test(digits) ? [4, 6, 5] : [4, 4, 4, 4];
+	const parts: string[] = [];
+	let index = 0;
+	for (const size of sizes) {
+		if (index >= digits.length) break;
+		parts.push(digits.slice(index, index + size));
+		index += size;
+	}
+	if (index < digits.length) parts.push(digits.slice(index));
+	return parts.join(" ");
+};
+
+const formatExpiryInput = (raw: string, previous: string): string => {
+	const digits = raw.replace(/\D/g, "").slice(0, 4);
+	if (digits.length > 2) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+	if (
+		digits.length === 2 &&
+		(raw.length > previous.length || raw.endsWith("/"))
+	)
+		return `${digits}/`;
+	return digits;
+};
+
 const VaultFormScreen = ({
 	navigation,
 	route,
@@ -87,14 +111,15 @@ const VaultFormScreen = ({
 					password,
 				});
 			} else {
+				const isIdentity = cardType === "IDENTITY_CARD";
 				await saveCard(database, {
 					id: entryId,
 					name: title,
 					cardType,
 					cardNumber,
-					expiry,
-					cvv,
-					pin,
+					expiry: isIdentity ? "" : expiry,
+					cvv: isIdentity ? "" : cvv,
+					pin: isIdentity ? "" : pin,
 					network,
 				});
 			}
@@ -199,45 +224,77 @@ const VaultFormScreen = ({
 								value={cardType}
 							/>
 							<TextField
+								keyboardType={
+									cardType === "IDENTITY_CARD"
+										? "default"
+										: "number-pad"
+								}
 								label={MESSAGES.VAULT.CARD_NUMBER}
-								onChangeText={setCardNumber}
+								onChangeText={
+									cardType === "IDENTITY_CARD"
+										? setCardNumber
+										: (raw: string) =>
+												setCardNumber(
+													raw
+														.replace(/\D/g, "")
+														.slice(0, 19),
+												)
+								}
 								placeholder={
 									MESSAGES.VAULT_FORM.CARD_NUMBER_PLACEHOLDER
 								}
-								value={cardNumber}
+								value={
+									cardType === "IDENTITY_CARD"
+										? cardNumber
+										: formatCardNumberInput(cardNumber)
+								}
 							/>
 							<TextField
 								label={MESSAGES.VAULT_FORM.NETWORK}
 								onChangeText={setNetwork}
 								placeholder={
-									MESSAGES.VAULT_FORM.NETWORK_PLACEHOLDER
+									cardType === "IDENTITY_CARD"
+										? MESSAGES.VAULT_FORM
+												.NETWORK_IDENTITY_PLACEHOLDER
+										: MESSAGES.VAULT_FORM
+												.NETWORK_PLACEHOLDER
 								}
 								value={network}
 							/>
-							<TextField
-								label={MESSAGES.VAULT.EXPIRY}
-								onChangeText={setExpiry}
-								placeholder={
-									MESSAGES.VAULT_FORM.EXPIRY_PLACEHOLDER
-								}
-								value={expiry}
-							/>
-							<TextField
-								isSecure
-								keyboardType="number-pad"
-								label={MESSAGES.COMPONENTS.CVV}
-								onChangeText={setCvv}
-								placeholder={MESSAGES.COMPONENTS.CVV}
-								value={cvv}
-							/>
-							<TextField
-								isSecure
-								keyboardType="number-pad"
-								label={MESSAGES.COMPONENTS.PIN}
-								onChangeText={setPin}
-								placeholder={MESSAGES.COMPONENTS.PIN}
-								value={pin}
-							/>
+							{cardType !== "IDENTITY_CARD" ? (
+								<>
+									<TextField
+										keyboardType="number-pad"
+										label={MESSAGES.VAULT.EXPIRY}
+										onChangeText={(raw: string) =>
+											setExpiry(
+												formatExpiryInput(raw, expiry),
+											)
+										}
+										placeholder={
+											MESSAGES.VAULT_FORM
+												.EXPIRY_PLACEHOLDER
+										}
+										value={expiry}
+									/>
+									<TextField
+										isSecure
+										keyboardType="number-pad"
+										label={MESSAGES.COMPONENTS.CVV}
+										onChangeText={setCvv}
+										placeholder={MESSAGES.COMPONENTS.CVV}
+										value={cvv}
+									/>
+									<TextField
+										isSecure
+										keyboardType="number-pad"
+										label={MESSAGES.COMPONENTS.PIN}
+										onChangeText={setPin}
+										placeholder={MESSAGES.COMPONENTS.PIN}
+										value={pin}
+									/>
+								</>
+							) : null}
 						</>
 					) : null}
 

@@ -3,6 +3,7 @@ const ALIGN = {
 	END: "flex-end",
 	RIGHT: "right",
 	SPACE_BETWEEN: "space-between",
+	SPACE_EVENLY: "space-evenly",
 	START: "flex-start",
 	TOP: "top",
 } as const;

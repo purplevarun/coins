@@ -91,7 +91,7 @@ describe("initializeDatabase", () => {
 
 		expect(second).toBe(first);
 		expect(openDatabaseAsync).toHaveBeenCalledOnce();
-		expect(execAsync).toHaveBeenCalledTimes(2);
+		expect(execAsync).toHaveBeenCalledTimes(3);
 	});
 
 	it("shares one initialization between overlapping mounts", async () => {
@@ -102,7 +102,19 @@ describe("initializeDatabase", () => {
 
 		expect(second).toBe(first);
 		expect(openDatabaseAsync).toHaveBeenCalledOnce();
-		expect(execAsync).toHaveBeenCalledTimes(2);
+		expect(execAsync).toHaveBeenCalledTimes(3);
+	});
+
+	it("reopens when the cached connection was released", async () => {
+		const first = await initializeDatabase();
+		execAsync.mockRejectedValueOnce(
+			new Error("Cannot use shared object that was already released"),
+		);
+
+		const second = await initializeDatabase();
+
+		expect(second).not.toBe(first);
+		expect(openDatabaseAsync).toHaveBeenCalledTimes(2);
 	});
 
 	it("opens a fresh connection after a failed initialization", async () => {
@@ -127,13 +139,10 @@ describe("initializeDatabase", () => {
 
 		expect(results.map((result) => result.status)).toEqual([
 			"rejected",
-			"rejected",
+			"fulfilled",
 		]);
-		expect(openDatabaseAsync).toHaveBeenCalledOnce();
-		expect(closeAsync).toHaveBeenCalledOnce();
-
-		await initializeDatabase();
 		expect(openDatabaseAsync).toHaveBeenCalledTimes(2);
+		expect(closeAsync).toHaveBeenCalledOnce();
 	});
 
 	it("retries after the database cannot be opened at all", async () => {

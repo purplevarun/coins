@@ -28,6 +28,7 @@ import useDatabaseContext from "@/hooks/useDatabaseContext";
 import useTheme from "@/hooks/useTheme";
 import useThemedStyles from "@/hooks/useThemedStyles";
 import analysisService from "@/services/analysisService";
+import categoryService from "@/services/categoryService";
 import sectorService from "@/services/sectorService";
 import type Sector from "@/types/Sector";
 import type SectorsScreenProps from "@/types/SectorsScreenProps";
@@ -36,8 +37,9 @@ import getErrorMessage from "@/utils/error";
 import moneyUtils from "@/utils/money";
 
 const { DEFAULT_CURRENCY_CODE } = appConstants;
-const { deleteSector, getSectors } = sectorService;
+const { deleteSector, getSectorCategoryOwners, getSectors } = sectorService;
 const { getSectorSpend } = analysisService;
+const { getCategories } = categoryService;
 const { compareMoney, formatMoney, ZERO_AMOUNT } = moneyUtils;
 
 const SectorsScreen = ({
@@ -55,16 +57,27 @@ const SectorsScreen = ({
 	const [sectorSpend, setSectorSpend] = useState<ReadonlyMap<string, string>>(
 		new Map(),
 	);
+	const [unmapped, setUnmapped] = useState({ total: 0, unmapped: 0 });
 
 	const getScreenData = useCallback(async (): Promise<void> => {
 		try {
 			setError("");
-			const [sectorRows, spend] = await Promise.all([
-				getSectors(database),
-				getSectorSpend(database),
-			]);
+			const [sectorRows, spend, owners, categoryRows] = await Promise.all(
+				[
+					getSectors(database),
+					getSectorSpend(database),
+					getSectorCategoryOwners(database),
+					getCategories(database),
+				],
+			);
 			setSectors(sectorRows);
 			setSectorSpend(spend);
+			setUnmapped({
+				total: categoryRows.length,
+				unmapped: categoryRows.filter(
+					(category) => !owners.has(category.id),
+				).length,
+			});
 		} catch (caughtError: unknown) {
 			setError(getErrorMessage(caughtError));
 		}
@@ -237,10 +250,16 @@ const SectorsScreen = ({
 						value={searchQuery}
 					/>
 				) : null}
+				{unmapped.unmapped ? (
+					<Notice
+						message={`${unmapped.unmapped} out of ${unmapped.total} categories are not yet mapped to a sector.`}
+						tone="warning"
+					/>
+				) : null}
 				{error ? <Notice message={error} tone="danger" /> : null}
 			</ListHeader>
 		),
-		[error, searchQuery, searchVisible],
+		[error, searchQuery, searchVisible, unmapped],
 	);
 
 	const listEmpty = useMemo(() => {

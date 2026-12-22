@@ -266,7 +266,13 @@ describe("AppNavigator", () => {
 		).toBe("Rent");
 		expect(byName("GlobalSearch")?.props?.options?.title).toBe("Search");
 		expect(byName("Notifications")).toBeUndefined();
-		expect(byName("Vault")?.props?.options?.title).toBe("Vault");
+		const vaultOptions = byName("Vault")?.props?.options;
+		expect(
+			vaultOptions({ route: { params: { kind: "CARD" } } }).title,
+		).toBe("Cards");
+		expect(
+			vaultOptions({ route: { params: { kind: "PASSWORD" } } }).title,
+		).toBe("Passwords");
 
 		const budgetFormOptions = byName("BudgetForm")?.props?.options;
 		expect(budgetFormOptions({ route: { params: {} } }).title).toBe(

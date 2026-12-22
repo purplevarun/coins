@@ -71,6 +71,9 @@ vi.mock("@/components/ListHeader", () => ({
 vi.mock("@/components/Notice", () => ({
 	default: (props: any) => ({ type: "Notice", props }),
 }));
+vi.mock("@/components/PaymentCard", () => ({
+	default: (props: any) => ({ type: "PaymentCard", props }),
+}));
 vi.mock("@/components/ScreenList", () => ({
 	default: (props: any) => ({ type: "ScreenList", props }),
 }));
@@ -119,9 +122,7 @@ vi.mock("@/utils/runAfterRender", () => ({
 }));
 
 import VaultScreen, {
-	CARD_TYPE_LABEL,
 	CopyRow,
-	getCardSubtitle,
 	getPasswordSubtitle,
 	getVaultFormParams,
 	getVaultListData,
@@ -264,13 +265,17 @@ describe("VaultScreen", () => {
 		{
 			kind: "CARD",
 			stateIndex: 2,
-			entries: [{ id: "c1" }],
+			entries: [{ id: "c1", cardType: "IDENTITY_CARD" }],
 			expected: "1 card",
 		},
 		{
 			kind: "CARD",
 			stateIndex: 2,
-			entries: [{ id: "c1" }, { id: "c2" }, { id: "c3" }],
+			entries: [
+				{ id: "c1", cardType: "IDENTITY_CARD" },
+				{ id: "c2", cardType: "IDENTITY_CARD" },
+				{ id: "c3", cardType: "IDENTITY_CARD" },
+			],
 			expected: "3 cards",
 		},
 	] as const)(
@@ -300,16 +305,25 @@ describe("VaultScreen", () => {
 		},
 	);
 
-	it("switches vault kind via the segmented tabs", async () => {
+	it("switches card type via the segmented tabs", async () => {
 		const navigation = {
 			navigate: vi.fn(),
 			setOptions: vi.fn(),
-			setParams: vi.fn(),
 		};
+		const setCardTypeTab = vi.fn();
+		let call = 0;
+		reactMocks.useState.mockImplementation((initial: any) => {
+			call += 1;
+			if (call === 9) return ["IDENTITY_CARD", setCardTypeTab];
+			return [
+				typeof initial === "function" ? initial() : initial,
+				vi.fn(),
+			];
+		});
 
 		const tree = VaultScreen({
 			navigation,
-			route: { key: "t", name: "Vault", params: { kind: "PASSWORD" } },
+			route: { key: "t", name: "Vault", params: { kind: "CARD" } },
 		} as any);
 		await flush();
 
@@ -317,11 +331,11 @@ describe("VaultScreen", () => {
 			tree,
 			(node) =>
 				Array.isArray(node?.props?.options) &&
-				node?.props?.value === "PASSWORD",
+				node?.props?.value === "IDENTITY_CARD",
 		)[0];
 		expect(tabs).toBeTruthy();
-		tabs.props.onChange("CARD");
-		expect(navigation.setParams).toHaveBeenCalledWith({ kind: "CARD" });
+		tabs.props.onChange("CREDIT_CARD");
+		expect(setCardTypeTab).toHaveBeenCalledWith("CREDIT_CARD");
 	});
 
 	it("executes CARD delete flow", async () => {
@@ -336,6 +350,7 @@ describe("VaultScreen", () => {
 			cardTree,
 			(node) => typeof node?.props?.renderItem === "function",
 		)[0];
+		expect(cardList.props.ItemSeparatorComponent()).toBeTruthy();
 		const cardItem = cardList.props.renderItem({
 			item: {
 				kind: "CARD",
@@ -354,7 +369,7 @@ describe("VaultScreen", () => {
 		findByPredicate(
 			cardItem,
 			(node) =>
-				node?.props?.label === "Delete" &&
+				node?.props?.accessibilityLabel === "Delete" &&
 				typeof node?.props?.onPress === "function",
 		)[0]?.props?.onPress();
 		await flush();
@@ -420,26 +435,21 @@ describe("VaultScreen", () => {
 			},
 		});
 
+		const paymentCard = findByPredicate(
+			row,
+			(node) => typeof node?.type === "function" && node?.props?.card,
+		)[0];
+		expect(paymentCard.props.card.id).toBe("c1");
+		paymentCard.props.onCopy("1111", "Card number");
+		await flush();
+		expect(serviceMocks.setStringAsync).toHaveBeenCalledWith("1111");
+
 		findByPredicate(
 			row,
 			(node) =>
-				typeof node?.type === "function" &&
-				typeof node?.props?.onCopy === "function" &&
-				(node?.props?.label === "Card number" ||
-					node?.props?.label === "CVV" ||
-					node?.props?.label === "PIN"),
-		).forEach((node) =>
-			node.props.onCopy(node.props.value, node.props.label),
-		);
-		findByPredicate(
-			row,
-			(node) => typeof node?.props?.onPress === "function",
-		).forEach((node) => node.props.onPress());
-		await flush();
-
-		expect(serviceMocks.setStringAsync).toHaveBeenCalledWith("1111");
-		expect(serviceMocks.setStringAsync).toHaveBeenCalledWith("111");
-		expect(serviceMocks.setStringAsync).toHaveBeenCalledWith("0000");
+				node?.props?.accessibilityLabel === "Edit" &&
+				typeof node?.props?.onPress === "function",
+		)[0]?.props?.onPress();
 		expect(navigation.navigate).toHaveBeenCalledWith("VaultForm", {
 			kind: "CARD",
 			entryId: "c1",
@@ -447,15 +457,8 @@ describe("VaultScreen", () => {
 	});
 
 	it("covers CopyRow and card label helpers directly", () => {
-		expect(CARD_TYPE_LABEL.CREDIT_CARD).toBe("Credit card");
-		expect(CARD_TYPE_LABEL.DEBIT_CARD).toBe("Debit card");
-		expect(CARD_TYPE_LABEL.IDENTITY_CARD).toBe("Identity card");
 		expect(getPasswordSubtitle("user")).toBe("user");
 		expect(getPasswordSubtitle("")).toBe("No username");
-		expect(getCardSubtitle("CREDIT_CARD", "VISA")).toBe(
-			"Credit card · VISA",
-		);
-		expect(getCardSubtitle("CUSTOM", "")).toBe("CUSTOM");
 		expect(getVaultFormParams("PASSWORD")).toEqual({ kind: "PASSWORD" });
 		expect(getVaultFormParams("CARD", "c1")).toEqual({
 			kind: "CARD",
@@ -473,6 +476,7 @@ describe("VaultScreen", () => {
 				],
 				[],
 				"git",
+				"IDENTITY_CARD",
 			),
 		).toHaveLength(1);
 
@@ -503,20 +507,10 @@ describe("VaultScreen", () => {
 				} as any,
 			],
 			"",
+			"IDENTITY_CARD",
 		);
-		expect(cardList.map((item) => item.kind)).toEqual([
-			"CARD_HEADER",
-			"CARD",
-			"CARD_HEADER",
-			"CARD",
-			"CARD_HEADER",
-			"CARD",
-		]);
-		expect(
-			cardList
-				.filter((item) => item.kind === "CARD_HEADER")
-				.map((item) => item.label),
-		).toEqual(["Credit card", "Identity card", "OTHER"]);
+		expect(cardList.map((item) => item.kind)).toEqual(["CARD"]);
+		expect(cardList[0]?.entry.id).toBe("c2");
 		expect(
 			getVaultListData(
 				"CARD",
@@ -531,6 +525,7 @@ describe("VaultScreen", () => {
 					} as any,
 				],
 				"nomatch",
+				"CREDIT_CARD",
 			),
 		).toHaveLength(0);
 		expect(
@@ -547,8 +542,9 @@ describe("VaultScreen", () => {
 					} as any,
 				],
 				"visa",
+				"CREDIT_CARD",
 			),
-		).toHaveLength(2);
+		).toHaveLength(1);
 
 		const onCopy = vi.fn();
 		expect(CopyRow({ label: "PIN", value: "", onCopy } as any)).toBeNull();
@@ -624,12 +620,6 @@ describe("VaultScreen", () => {
 		expect(passwordList.props.keyExtractor({ entry: { id: "p1" } })).toBe(
 			"p1",
 		);
-		expect(
-			passwordList.props.keyExtractor({
-				kind: "CARD_HEADER",
-				label: "Debit card",
-			}),
-		).toBe("header:Debit card");
 
 		const passwordRow = passwordList.props.renderItem({
 			item: {
@@ -650,16 +640,6 @@ describe("VaultScreen", () => {
 				node?.props?.label !== "Delete" &&
 				node?.props?.label !== "Copy password",
 		)[0]?.props?.onPress();
-
-		const headerRow = passwordList.props.renderItem({
-			item: { kind: "CARD_HEADER", label: "Debit card" },
-		});
-		expect(
-			findByPredicate(
-				headerRow,
-				(node) => node?.props?.children === "Debit card",
-			),
-		).toHaveLength(1);
 
 		findByPredicate(
 			passwordTree,
@@ -932,7 +912,7 @@ describe("VaultScreen", () => {
 		reactMocks.useState.mockImplementation((initial: any) => {
 			call += 1;
 			if (call === 2) return [[entry], vi.fn()];
-			if (call === 8) return [new Set(), setRevealedIds];
+			if (call === 8 || call === 17) return [new Set(), setRevealedIds];
 			return [
 				typeof initial === "function" ? initial() : initial,
 				vi.fn(),
@@ -950,18 +930,60 @@ describe("VaultScreen", () => {
 			(node) => typeof node?.props?.renderItem === "function",
 		)[0];
 		const row = list.props.renderItem({ item: { kind: "CARD", entry } });
-		expect(
-			findByPredicate(row, (node) => node?.props?.isMasked === true),
-		).toHaveLength(4);
-		findByPredicate(
+		const paymentCard = findByPredicate(
 			row,
-			(node) => node?.props?.accessibilityLabel === "Show card details",
-		)[0]?.props?.onPress();
-		const updater = setRevealedIds.mock.calls[0]?.[0] as (
+			(node) => typeof node?.type === "function" && node?.props?.card,
+		)[0];
+		expect(paymentCard.props.card.id).toBe("c1");
+		expect(paymentCard.props.isRevealed).toBe(false);
+		expect(typeof paymentCard.props.onCopy).toBe("function");
+
+		const cardViewButton = findByPredicate(
+			row,
+			(node) =>
+				node?.props?.accessibilityLabel === "View" &&
+				typeof node?.props?.onPress === "function",
+		)[0];
+		cardViewButton.props.onPress();
+		const cardUpdater = setRevealedIds.mock.calls.at(-1)?.[0] as (
 			current: ReadonlySet<string>,
 		) => ReadonlySet<string>;
-		expect(updater(new Set())).toEqual(new Set(["c1"]));
-		expect(updater(new Set(["c1"]))).toEqual(new Set());
+		expect(cardUpdater(new Set())).toEqual(new Set(["c1"]));
+
+		const passwordList = findByPredicate(
+			VaultScreen({
+				navigation,
+				route: {
+					key: "pm",
+					name: "Vault",
+					params: { kind: "PASSWORD" },
+				},
+			} as any),
+			(node) => typeof node?.props?.renderItem === "function",
+		)[0];
+		const passwordRow = passwordList.props.renderItem({
+			item: {
+				kind: "PASSWORD",
+				entry: {
+					id: "p1",
+					title: "Github",
+					username: "u",
+					password: "secret",
+					updatedAt: 10,
+				},
+			},
+		});
+		findByPredicate(
+			passwordRow,
+			(node) =>
+				node?.props?.label === "View" &&
+				typeof node?.props?.onPress === "function",
+		)[0]?.props?.onPress();
+		const updater = setRevealedIds.mock.calls.at(-1)?.[0] as (
+			current: ReadonlySet<string>,
+		) => ReadonlySet<string>;
+		expect(updater(new Set())).toEqual(new Set(["p1"]));
+		expect(updater(new Set(["p1"]))).toEqual(new Set());
 	});
 
 	it("shows card and password details when revealed", async () => {
@@ -988,7 +1010,7 @@ describe("VaultScreen", () => {
 			call += 1;
 			if (call === 1) return [[password], vi.fn()];
 			if (call === 2) return [[card], vi.fn()];
-			if (call === 8 || call === 16)
+			if (call === 8 || call === 17)
 				return [new Set(["c1", "p1"]), vi.fn()];
 			return [
 				typeof initial === "function" ? initial() : initial,
@@ -1008,14 +1030,23 @@ describe("VaultScreen", () => {
 		const cardRow = cardList.props.renderItem({
 			item: { kind: "CARD", entry: card },
 		});
-		expect(
-			findByPredicate(cardRow, (node) => node?.props?.isMasked === false),
-		).toHaveLength(4);
+		const revealedCard = findByPredicate(
+			cardRow,
+			(node) =>
+				typeof node?.type === "function" &&
+				node?.props?.card?.id === "c1",
+		)[0];
+		expect(revealedCard.props.isRevealed).toBe(true);
 		expect(
 			findByPredicate(
 				cardRow,
-				(node) =>
-					node?.props?.accessibilityLabel === "Hide card details",
+				(node) => node?.props?.accessibilityLabel === "Hide",
+			),
+		).toHaveLength(1);
+		expect(
+			findByPredicate(
+				cardRow,
+				(node) => node?.props?.name === "eye-off-outline",
 			),
 		).toHaveLength(1);
 

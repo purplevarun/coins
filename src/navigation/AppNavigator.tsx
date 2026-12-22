@@ -296,7 +296,12 @@ const AppNavigator = (): React.JSX.Element => {
 				<Stack.Screen
 					component={VaultScreen}
 					name="Vault"
-					options={{ title: MESSAGES.HOME.VAULT_LABEL }}
+					options={({ route }) => ({
+						title:
+							route.params.kind === "PASSWORD"
+								? MESSAGES.HOME.PASSWORDS_LABEL
+								: MESSAGES.HOME.CARDS_LABEL,
+					})}
 				/>
 				<Stack.Screen
 					component={VaultFormScreen}

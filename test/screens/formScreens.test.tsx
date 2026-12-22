@@ -865,6 +865,199 @@ describe("form screens", () => {
 		);
 	});
 
+	it("masks card number and expiry inputs", async () => {
+		const navigation = { goBack: vi.fn() };
+		const setCardNumber = vi.fn();
+		const setExpiry = vi.fn();
+		let stateCall = 0;
+		reactMocks.useState.mockImplementation((initial: any) => {
+			stateCall += 1;
+			if (stateCall === 4) return ["4111111111111111", setCardNumber];
+			if (stateCall === 6) return ["", setExpiry];
+			return [
+				typeof initial === "function" ? initial() : initial,
+				vi.fn(),
+			];
+		});
+
+		const cardTree = VaultFormScreen({
+			navigation,
+			route: {
+				key: "vault-card-mask",
+				name: "VaultForm",
+				params: { kind: "CARD" },
+			},
+		} as any);
+
+		const numberField = findByPredicate(
+			cardTree,
+			(node) =>
+				node?.props?.label === "Card number" &&
+				typeof node?.props?.onChangeText === "function",
+		)[0];
+		expect(numberField.props.value).toBe("4111 1111 1111 1111");
+		numberField.props.onChangeText("4111 1111 1111");
+		expect(setCardNumber).toHaveBeenCalledWith("411111111111");
+
+		const expiryField = findByPredicate(
+			cardTree,
+			(node) =>
+				node?.props?.label === "Expiry" &&
+				typeof node?.props?.onChangeText === "function",
+		)[0];
+		expiryField.props.onChangeText("08");
+		expect(setExpiry).toHaveBeenCalledWith("08/");
+		expiryField.props.onChangeText("083");
+		expect(setExpiry).toHaveBeenCalledWith("08/3");
+		expiryField.props.onChangeText("0");
+		expect(setExpiry).toHaveBeenCalledWith("0");
+
+		stateCall = 0;
+		reactMocks.useState.mockImplementation((initial: any) => {
+			stateCall += 1;
+			if (stateCall === 4) return ["341234567890123", vi.fn()];
+			if (stateCall === 6) return ["08/", setExpiry];
+			return [
+				typeof initial === "function" ? initial() : initial,
+				vi.fn(),
+			];
+		});
+		const amexTree = VaultFormScreen({
+			navigation,
+			route: {
+				key: "vault-card-mask-amex",
+				name: "VaultForm",
+				params: { kind: "CARD" },
+			},
+		} as any);
+		expect(
+			findByPredicate(
+				amexTree,
+				(node) => node?.props?.label === "Card number",
+			)[0].props.value,
+		).toBe("3412 345678 90123");
+		findByPredicate(
+			amexTree,
+			(node) =>
+				node?.props?.label === "Expiry" &&
+				typeof node?.props?.onChangeText === "function",
+		)[0].props.onChangeText("08/");
+		expect(setExpiry).toHaveBeenCalledWith("08/");
+
+		stateCall = 0;
+		reactMocks.useState.mockImplementation((initial: any) => {
+			stateCall += 1;
+			if (stateCall === 4) return ["41111111111111111", vi.fn()];
+			if (stateCall === 6) return ["08/", setExpiry];
+			return [
+				typeof initial === "function" ? initial() : initial,
+				vi.fn(),
+			];
+		});
+		const longTree = VaultFormScreen({
+			navigation,
+			route: {
+				key: "vault-card-mask-long",
+				name: "VaultForm",
+				params: { kind: "CARD" },
+			},
+		} as any);
+		expect(
+			findByPredicate(
+				longTree,
+				(node) => node?.props?.label === "Card number",
+			)[0].props.value,
+		).toBe("4111 1111 1111 1111 1");
+		findByPredicate(
+			longTree,
+			(node) =>
+				node?.props?.label === "Expiry" &&
+				typeof node?.props?.onChangeText === "function",
+		)[0].props.onChangeText("08");
+		expect(setExpiry).toHaveBeenCalledWith("08");
+
+		stateCall = 0;
+		reactMocks.useState.mockImplementation((initial: any) => {
+			stateCall += 1;
+			if (stateCall === 4) return ["4111", vi.fn()];
+			return [
+				typeof initial === "function" ? initial() : initial,
+				vi.fn(),
+			];
+		});
+		const shortTree = VaultFormScreen({
+			navigation,
+			route: {
+				key: "vault-card-mask-short",
+				name: "VaultForm",
+				params: { kind: "CARD" },
+			},
+		} as any);
+		expect(
+			findByPredicate(
+				shortTree,
+				(node) => node?.props?.label === "Card number",
+			)[0].props.value,
+		).toBe("4111");
+	});
+
+	it("hides expiry, cvv and pin fields for identity cards", async () => {
+		const navigation = { goBack: vi.fn() };
+		let call = 0;
+		reactMocks.useState.mockImplementation((initial: any) => {
+			call += 1;
+			if (call === 5) return ["IDENTITY_CARD", vi.fn()];
+			return [
+				typeof initial === "function" ? initial() : initial,
+				vi.fn(),
+			];
+		});
+
+		const cardTree = VaultFormScreen({
+			navigation,
+			route: {
+				key: "cid",
+				name: "VaultForm",
+				params: { kind: "CARD" },
+			},
+		} as any);
+
+		expect(
+			findByPredicate(
+				cardTree,
+				(node) => node?.props?.label === "Expiry",
+			),
+		).toHaveLength(0);
+		expect(
+			findByPredicate(cardTree, (node) => node?.props?.label === "CVV"),
+		).toHaveLength(0);
+		expect(
+			findByPredicate(cardTree, (node) => node?.props?.label === "PIN"),
+		).toHaveLength(0);
+		expect(
+			findByPredicate(
+				cardTree,
+				(node) => node?.props?.label === "Network",
+			),
+		).toHaveLength(1);
+
+		findByPredicate(
+			cardTree,
+			(node) =>
+				node?.props?.label === "Save entry" &&
+				typeof node?.props?.onPress === "function",
+		)[0]?.props?.onPress();
+		await flush();
+		expect(serviceMocks.saveCard).toHaveBeenCalledWith(
+			{ id: "db" },
+			expect.objectContaining({
+				cvv: "",
+				expiry: "",
+				pin: "",
+			}),
+		);
+	});
+
 	it("covers VaultFormScreen error and callback wrapper branches", async () => {
 		const navigation = { goBack: vi.fn() };
 		hookMocks.confirm.mockImplementation(({ onConfirm }: any) => {
