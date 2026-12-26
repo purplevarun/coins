@@ -1,6 +1,6 @@
 {
 	"name": "purplecoins",
-	"version": "2026.12.25.12",
+	"version": "2026.12.26.00",
 	"main": "src/index.ts",
 	"dependencies": {
 		"@expo/vector-icons": "^15.0.2",
