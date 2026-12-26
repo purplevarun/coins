@@ -1,6 +1,7 @@
 import CustomText from "@/components/CustomText";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import appConstants from "@/constants/appConstants";
 import styleConstants from "@/constants/styleConstants";
 import useTheme from "@/hooks/useTheme";
 import useThemedStyles from "@/hooks/useThemedStyles";
@@ -15,7 +16,7 @@ const LoadingScreen = ({ error }: LoadingScreenProps): React.JSX.Element => {
 			{error ? (
 				<>
 					<CustomText style={styles.title}>
-						Unable to open Purplecoins
+						Unable to open {APP_NAME}
 					</CustomText>
 					<CustomText style={styles.error}>{error}</CustomText>
 				</>
@@ -31,6 +32,7 @@ const LoadingScreen = ({ error }: LoadingScreenProps): React.JSX.Element => {
 	);
 };
 
+const { APP_NAME } = appConstants;
 const { ALIGN, FLEX, FONT_SIZE, FONT_WEIGHT, SPACING } = styleConstants;
 
 const themedStyles = createThemedStyles((COLORS) =>

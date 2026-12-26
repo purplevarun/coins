@@ -5,6 +5,9 @@ const mocks = vi.hoisted(() => ({
 	deleteContentRow: vi.fn<TestAsyncFunction>().mockResolvedValue(undefined),
 	getCardRow: vi.fn<TestAsyncFunction>().mockResolvedValue(null),
 	getCardRows: vi.fn<TestAsyncFunction>().mockResolvedValue([]),
+	upsertCardDetailsRow: vi
+		.fn<TestAsyncFunction>()
+		.mockResolvedValue(undefined),
 	upsertCardRow: vi.fn<TestAsyncFunction>().mockResolvedValue(undefined),
 	createId: vi.fn(() => "card-id"),
 }));
@@ -14,6 +17,7 @@ vi.mock("@/repositories/contentRepository", () => ({
 		deleteContentRow: mocks.deleteContentRow,
 		getCardRow: mocks.getCardRow,
 		getCardRows: mocks.getCardRows,
+		upsertCardDetailsRow: mocks.upsertCardDetailsRow,
 		upsertCardRow: mocks.upsertCardRow,
 	},
 }));
@@ -60,6 +64,10 @@ describe("cardService", () => {
 				cvv: "111",
 				pin: "0000",
 				network: "VISA",
+				holderName: "",
+				fatherName: "",
+				dob: "",
+				gender: "",
 			}),
 		).rejects.toMatchObject({ code: "CARD_FIELDS_REQUIRED" });
 
@@ -72,6 +80,10 @@ describe("cardService", () => {
 				cvv: "111",
 				pin: "0000",
 				network: "VISA",
+				holderName: "",
+				fatherName: "",
+				dob: "",
+				gender: "",
 			}),
 		).rejects.toMatchObject({ code: "CARD_FIELDS_REQUIRED" });
 	});
@@ -85,6 +97,10 @@ describe("cardService", () => {
 			cvv: " 111 ",
 			pin: " 0000 ",
 			network: " VISA ",
+			holderName: " ",
+			fatherName: "",
+			dob: "",
+			gender: "",
 		});
 
 		expect(id).toBe("card-id");
@@ -102,6 +118,37 @@ describe("cardService", () => {
 				createdAt: new Date("2026-08-25T12:00:00.000Z").getTime(),
 			}),
 		);
+		expect(mocks.upsertCardDetailsRow).toHaveBeenCalledWith(database, {
+			cardId: "card-id",
+			holderName: "",
+			fatherName: "",
+			dob: "",
+			gender: "",
+		});
+	});
+
+	it("saves trimmed identity detail fields", async () => {
+		await cardService.saveCard(database, {
+			name: "Aadhaar",
+			cardType: "IDENTITY_CARD",
+			cardNumber: "5526 3584 7745",
+			expiry: "",
+			cvv: "",
+			pin: "",
+			network: "Aadhaar",
+			holderName: " Varun Kedia ",
+			fatherName: " Sanjeev Kedia ",
+			dob: " 24/08/2000 ",
+			gender: " Male ",
+		});
+
+		expect(mocks.upsertCardDetailsRow).toHaveBeenCalledWith(database, {
+			cardId: "card-id",
+			holderName: "Varun Kedia",
+			fatherName: "Sanjeev Kedia",
+			dob: "24/08/2000",
+			gender: "Male",
+		});
 	});
 
 	it("updates existing card preserving createdAt", async () => {
@@ -119,6 +166,10 @@ describe("cardService", () => {
 			cvv: " 222 ",
 			pin: " 9999 ",
 			network: " MC ",
+			holderName: "",
+			fatherName: "",
+			dob: "",
+			gender: "",
 		});
 
 		expect(id).toBe("c1");

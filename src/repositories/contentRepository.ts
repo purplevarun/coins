@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
+import type CardDetails from "@/types/CardDetails";
 import type CardEntry from "@/types/CardEntry";
 import type PasswordEntry from "@/types/PasswordEntry";
 
@@ -65,10 +66,7 @@ const upsertPasswordRow = async (
 	);
 };
 
-const getCardRows = async (
-	database: SQLiteDatabase,
-): Promise<readonly CardEntry[]> =>
-	database.getAllAsync<CardEntry>(`
+const CARD_SELECT = `
 		SELECT
 			card.id,
 			card.name,
@@ -78,9 +76,21 @@ const getCardRows = async (
 			card.cvv,
 			card.pin,
 			card.network,
+			COALESCE(details.holder_name, '') AS holderName,
+			COALESCE(details.father_name, '') AS fatherName,
+			COALESCE(details.dob, '') AS dob,
+			COALESCE(details.gender, '') AS gender,
 			card.created_at AS createdAt,
 			card.updated_at AS updatedAt
 		FROM cards card
+		LEFT JOIN card_details details ON details.card_id = card.id
+`;
+
+const getCardRows = async (
+	database: SQLiteDatabase,
+): Promise<readonly CardEntry[]> =>
+	database.getAllAsync<CardEntry>(`
+		${CARD_SELECT}
 		ORDER BY lower(card.name);
 	`);
 
@@ -90,18 +100,7 @@ const getCardRow = async (
 ): Promise<CardEntry | null> =>
 	database.getFirstAsync<CardEntry>(
 		`
-			SELECT
-				card.id,
-				card.name,
-				card.card_number AS cardNumber,
-				card.card_type AS cardType,
-				card.expiry,
-				card.cvv,
-				card.pin,
-				card.network,
-				card.created_at AS createdAt,
-				card.updated_at AS updatedAt
-			FROM cards card
+			${CARD_SELECT}
 			WHERE card.id = ?;
 		`,
 		id,
@@ -149,6 +148,37 @@ const upsertCardRow = async (
 	);
 };
 
+const upsertCardDetailsRow = async (
+	database: SQLiteDatabase,
+	entry: CardDetails,
+): Promise<void> => {
+	const result = await database.runAsync(
+		`
+			UPDATE card_details
+			SET holder_name = ?, father_name = ?, dob = ?, gender = ?
+			WHERE card_id = ?;
+		`,
+		entry.holderName,
+		entry.fatherName,
+		entry.dob,
+		entry.gender,
+		entry.cardId,
+	);
+	if (result.changes > 0) return;
+	await database.runAsync(
+		`
+			INSERT INTO card_details (
+				card_id, holder_name, father_name, dob, gender
+			) VALUES (?, ?, ?, ?, ?);
+		`,
+		entry.cardId,
+		entry.holderName,
+		entry.fatherName,
+		entry.dob,
+		entry.gender,
+	);
+};
+
 const deleteContentRow = async (
 	database: SQLiteDatabase,
 	tableName: "passwords" | "cards",
@@ -163,6 +193,7 @@ const contentRepository = {
 	getCardRows,
 	getPasswordRow,
 	getPasswordRows,
+	upsertCardDetailsRow,
 	upsertCardRow,
 	upsertPasswordRow,
 };

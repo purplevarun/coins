@@ -149,6 +149,7 @@ const VaultScreen = ({
 		new Set(),
 	);
 	const [cardTypeTab, setCardTypeTab] = useState<CardType>("IDENTITY_CARD");
+	const [allRevealed, setAllRevealed] = useState(false);
 
 	const getScreenData = useCallback(async (): Promise<void> => {
 		try {
@@ -179,23 +180,43 @@ const VaultScreen = ({
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerRight: () => (
-				<HeaderIconButton
-					accessibilityLabel={
-						searchVisible
-							? MESSAGES.COMMON.CLOSE_SEARCH
-							: MESSAGES.COMMON.SEARCH
-					}
-					icon={searchVisible ? "close-outline" : "search-outline"}
-					isActive={searchVisible}
-					onPress={() => {
-						setSearchVisible((visible) => !visible);
-						setSearchQuery("");
-						setSearchDebounced("");
-					}}
-				/>
+				<View style={styles.headerActions}>
+					{kind === "CARD" ? (
+						<HeaderIconButton
+							accessibilityLabel={
+								allRevealed
+									? MESSAGES.VAULT.HIDE_CARD_DETAILS
+									: MESSAGES.VAULT.SHOW_CARD_DETAILS
+							}
+							icon={
+								allRevealed ? "eye-off-outline" : "eye-outline"
+							}
+							isActive={allRevealed}
+							onPress={() =>
+								setAllRevealed((revealed) => !revealed)
+							}
+						/>
+					) : null}
+					<HeaderIconButton
+						accessibilityLabel={
+							searchVisible
+								? MESSAGES.COMMON.CLOSE_SEARCH
+								: MESSAGES.COMMON.SEARCH
+						}
+						icon={
+							searchVisible ? "close-outline" : "search-outline"
+						}
+						isActive={searchVisible}
+						onPress={() => {
+							setSearchVisible((visible) => !visible);
+							setSearchQuery("");
+							setSearchDebounced("");
+						}}
+					/>
+				</View>
 			),
 		});
-	}, [navigation, searchVisible]);
+	}, [navigation, searchVisible, allRevealed, kind, styles]);
 
 	const handleCopy = useCallback(
 		async (value: string, label: string): Promise<void> => {
@@ -346,35 +367,18 @@ const VaultScreen = ({
 				);
 			}
 			const entry = item.entry;
-			const isRevealed = revealedIds.has(entry.id);
 			return (
 				<View style={styles.cardItem}>
 					<View style={styles.cardWrap}>
 						<PaymentCard
 							card={entry}
-							isRevealed={isRevealed}
+							isRevealed={allRevealed}
 							onCopy={(value, label) =>
 								void handleCopy(value, label)
 							}
 						/>
 					</View>
 					<View style={styles.cardActions}>
-						<Pressable
-							accessibilityLabel={isRevealed ? "Hide" : "View"}
-							accessibilityRole="button"
-							onPress={() => toggleRevealed(entry.id)}
-							style={styles.cardActionBtn}
-						>
-							<Ionicons
-								color={COLORS.textMuted}
-								name={
-									isRevealed
-										? "eye-off-outline"
-										: "eye-outline"
-								}
-								size={20}
-							/>
-						</Pressable>
 						<Pressable
 							accessibilityLabel={MESSAGES.COMMON.EDIT}
 							accessibilityRole="button"
@@ -411,6 +415,7 @@ const VaultScreen = ({
 			);
 		},
 		[
+			allRevealed,
 			handleCopy,
 			handleDelete,
 			navigation,
@@ -528,6 +533,10 @@ const themedStyles = createThemedStyles((COLORS) =>
 			flexDirection: FLEX.ROW,
 			alignItems: ALIGN.CENTER,
 			gap: SPACING.S11,
+		},
+		headerActions: {
+			flexDirection: FLEX.ROW,
+			gap: SPACING.S8,
 		},
 		details: {
 			flex: FLEX.FILL,

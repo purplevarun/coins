@@ -26,6 +26,7 @@ describe("schema", () => {
 	it("contains core tables without database constraints", () => {
 		expect(SCHEMA_SQL).toContain("CREATE TABLE IF NOT EXISTS sources");
 		expect(SCHEMA_SQL).toContain("CREATE TABLE IF NOT EXISTS transactions");
+		expect(SCHEMA_SQL).toContain("CREATE TABLE IF NOT EXISTS card_details");
 		expect(SCHEMA_SQL).not.toContain("notifications");
 		expect(SCHEMA_SQL).not.toContain("attachments");
 		expect(SCHEMA_SQL).not.toMatch(

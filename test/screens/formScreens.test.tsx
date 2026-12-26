@@ -1058,6 +1058,91 @@ describe("form screens", () => {
 		);
 	});
 
+	it("offers payment network options for payment cards", async () => {
+		const navigation = { goBack: vi.fn() };
+		const cardTree = VaultFormScreen({
+			navigation,
+			route: {
+				key: "cid",
+				name: "VaultForm",
+				params: { kind: "CARD" },
+			},
+		} as any);
+
+		const networkField = findByPredicate(
+			cardTree,
+			(node) =>
+				node?.props?.label === "Network" &&
+				Array.isArray(node?.props?.options),
+		)[0];
+		const values = networkField.props.options.map(
+			(option: { value: string }) => option.value,
+		);
+		expect(values).toEqual(
+			expect.arrayContaining(["Visa", "Mastercard", "RuPay"]),
+		);
+		expect(values).not.toContain("Aadhaar");
+	});
+
+	it("offers identity network options for identity cards", async () => {
+		const navigation = { goBack: vi.fn() };
+		let call = 0;
+		reactMocks.useState.mockImplementation((initial: any) => {
+			call += 1;
+			if (call === 5) return ["IDENTITY_CARD", vi.fn()];
+			return [
+				typeof initial === "function" ? initial() : initial,
+				vi.fn(),
+			];
+		});
+
+		const cardTree = VaultFormScreen({
+			navigation,
+			route: {
+				key: "cid",
+				name: "VaultForm",
+				params: { kind: "CARD" },
+			},
+		} as any);
+
+		const values = findByPredicate(
+			cardTree,
+			(node) => node?.props?.label === "Network",
+		)[0].props.options.map((option: { value: string }) => option.value);
+		expect(values).toEqual(
+			expect.arrayContaining(["Aadhaar", "PAN Card", "Voter ID", "UAN"]),
+		);
+		expect(values).not.toContain("Visa");
+	});
+
+	it("keeps an unlisted stored network selectable", async () => {
+		const navigation = { goBack: vi.fn() };
+		let call = 0;
+		reactMocks.useState.mockImplementation((initial: any) => {
+			call += 1;
+			if (call === 9) return ["FooBank", vi.fn()];
+			return [
+				typeof initial === "function" ? initial() : initial,
+				vi.fn(),
+			];
+		});
+
+		const cardTree = VaultFormScreen({
+			navigation,
+			route: {
+				key: "cid",
+				name: "VaultForm",
+				params: { kind: "CARD" },
+			},
+		} as any);
+
+		const values = findByPredicate(
+			cardTree,
+			(node) => node?.props?.label === "Network",
+		)[0].props.options.map((option: { value: string }) => option.value);
+		expect(values).toContain("FooBank");
+	});
+
 	it("covers VaultFormScreen error and callback wrapper branches", async () => {
 		const navigation = { goBack: vi.fn() };
 		hookMocks.confirm.mockImplementation(({ onConfirm }: any) => {

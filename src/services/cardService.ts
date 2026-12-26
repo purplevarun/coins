@@ -5,8 +5,13 @@ import type CardInput from "@/types/CardInput";
 import createId from "@/utils/id";
 import type { SQLiteDatabase } from "expo-sqlite";
 
-const { deleteContentRow, getCardRow, getCardRows, upsertCardRow } =
-	contentRepository;
+const {
+	deleteContentRow,
+	getCardRow,
+	getCardRows,
+	upsertCardDetailsRow,
+	upsertCardRow,
+} = contentRepository;
 
 const getCards = async (
 	database: SQLiteDatabase,
@@ -40,8 +45,19 @@ const saveCard = async (
 		cvv: entry.cvv.trim(),
 		pin: entry.pin.trim(),
 		network: entry.network.trim(),
+		holderName: entry.holderName.trim(),
+		fatherName: entry.fatherName.trim(),
+		dob: entry.dob.trim(),
+		gender: entry.gender.trim(),
 		createdAt: existing?.createdAt ?? now,
 		updatedAt: now,
+	});
+	await upsertCardDetailsRow(database, {
+		cardId: id,
+		holderName: entry.holderName.trim(),
+		fatherName: entry.fatherName.trim(),
+		dob: entry.dob.trim(),
+		gender: entry.gender.trim(),
 	});
 	return id;
 };

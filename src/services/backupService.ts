@@ -71,7 +71,7 @@ const exportBackup = async (database: SQLiteDatabase): Promise<void> => {
 	}
 	await Sharing.shareAsync(output.uri, {
 		mimeType: BACKUP_MIME_TYPE,
-		dialogTitle: "Export Purplecoins backup",
+		dialogTitle: `Export ${APP_NAME} backup`,
 	});
 };
 
@@ -123,7 +123,7 @@ const restoreBackup = async (database: SQLiteDatabase): Promise<boolean> => {
 		if (tables?.count !== 4) {
 			throw new AppError(
 				"INVALID_BACKUP_DATABASE",
-				"This file is not a Purplecoins database.",
+				`This file is not a ${APP_NAME} database.`,
 			);
 		}
 		try {

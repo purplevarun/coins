@@ -63,6 +63,26 @@ const SOURCE_FILTER_OPTIONS = [
 	{ label: "Validated", value: "VALIDATED" },
 	{ label: "Pending", value: "PENDING_VALIDATION" },
 ] as const;
+const PAYMENT_NETWORK_OPTIONS = [
+	{ label: "Visa", value: "Visa" },
+	{ label: "Mastercard", value: "Mastercard" },
+	{ label: "RuPay", value: "RuPay" },
+	{ label: "American Express", value: "American Express" },
+	{ label: "Diners Club", value: "Diners Club" },
+	{ label: "Discover", value: "Discover" },
+	{ label: "UnionPay", value: "UnionPay" },
+	{ label: "Maestro", value: "Maestro" },
+	{ label: "JCB", value: "JCB" },
+] as const;
+const IDENTITY_NETWORK_OPTIONS = [
+	{ label: "Aadhaar", value: "Aadhaar" },
+	{ label: "PAN Card", value: "PAN Card" },
+	{ label: "Driving Licence", value: "Driving Licence" },
+	{ label: "Passport", value: "Passport" },
+	{ label: "Vehicle Registration (RC)", value: "Vehicle Registration (RC)" },
+	{ label: "UAN", value: "UAN" },
+	{ label: "Voter ID", value: "Voter ID" },
+] as const;
 
 const financeConstants = {
 	ANALYSIS_PERIODS,
@@ -78,8 +98,10 @@ const financeConstants = {
 	DEFAULT_TRANSACTION_CLASSIFICATION,
 	DEFAULT_TRANSACTION_TYPE,
 	GENERAL_TRANSACTION_TYPE_OPTIONS,
+	IDENTITY_NETWORK_OPTIONS,
 	INVESTMENT_TRANSACTION_TYPE_OPTIONS,
 	NEW_RELATION_OPTION_VALUE,
+	PAYMENT_NETWORK_OPTIONS,
 	RATE_SOURCES,
 	RELATION_KINDS,
 	SOURCE_FILTER_OPTIONS,

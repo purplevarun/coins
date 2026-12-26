@@ -1,3 +1,4 @@
+import type CardBrand from "@/types/CardBrand";
 import type CardNetworkId from "@/types/CardNetworkId";
 import type CardNetworkMark from "@/types/CardNetworkMark";
 
@@ -6,6 +7,8 @@ type CardNetwork = Readonly<{
 	label: string;
 	colors: readonly [string, string];
 	accent: string;
+	backColors?: readonly [string, string];
+	brand?: CardBrand;
 	header?: string;
 	headerCenter?: boolean;
 	headerColor?: string;
@@ -15,6 +18,7 @@ type CardNetwork = Readonly<{
 	footerText?: string;
 	centerEmblem?: boolean;
 	frame?: boolean;
+	nameColor?: string;
 	numberCenter?: boolean;
 	numberRight?: boolean;
 	numberColor?: string;

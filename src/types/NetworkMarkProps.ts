@@ -3,6 +3,7 @@ import type CardNetworkMark from "@/types/CardNetworkMark";
 
 type NetworkMarkProps = Pick<CardNetwork, "accent" | "label"> &
 	Readonly<{
+		compact?: boolean;
 		mark?: CardNetworkMark;
 	}>;
 

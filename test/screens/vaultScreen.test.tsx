@@ -691,8 +691,10 @@ describe("VaultScreen", () => {
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
 		const headerRight = navigation.setOptions.mock.calls.at(-1)?.[0]
 			?.headerRight as () => any;
-		const button = headerRight();
-		expect(button.props.icon).toBe("close-outline");
+		const button = findByPredicate(
+			headerRight(),
+			(node) => node?.props?.icon === "close-outline",
+		)[0] as { props: Record<string, any> };
 		expect(button.props.isActive).toBe(true);
 		button.props.onPress();
 
@@ -715,10 +717,12 @@ describe("VaultScreen", () => {
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
 		const headerRight = navigation.setOptions.mock.calls.at(-1)?.[0]
 			?.headerRight as () => any;
-		const button = headerRight();
+		const button = findByPredicate(
+			headerRight(),
+			(node) => node?.props?.accessibilityLabel === "Search",
+		)[0] as { props: Record<string, any> };
 		expect(button.props.icon).toBe("search-outline");
 		expect(button.props.isActive).toBe(false);
-		expect(button.props.accessibilityLabel).toBe("Search");
 		button.props.onPress();
 	});
 
@@ -895,9 +899,10 @@ describe("VaultScreen", () => {
 		);
 	});
 
-	it("masks card details until the eye toggle reveals them", async () => {
+	it("masks card details until the header eye toggle reveals them", async () => {
 		const navigation = { navigate: vi.fn(), setOptions: vi.fn() };
 		const setRevealedIds = vi.fn();
+		const setAllRevealed = vi.fn();
 		const entry = {
 			id: "c1",
 			name: "Visa",
@@ -912,7 +917,8 @@ describe("VaultScreen", () => {
 		reactMocks.useState.mockImplementation((initial: any) => {
 			call += 1;
 			if (call === 2) return [[entry], vi.fn()];
-			if (call === 8 || call === 17) return [new Set(), setRevealedIds];
+			if (call === 8 || call === 18) return [new Set(), setRevealedIds];
+			if (call === 10) return [false, setAllRevealed];
 			return [
 				typeof initial === "function" ? initial() : initial,
 				vi.fn(),
@@ -937,18 +943,44 @@ describe("VaultScreen", () => {
 		expect(paymentCard.props.card.id).toBe("c1");
 		expect(paymentCard.props.isRevealed).toBe(false);
 		expect(typeof paymentCard.props.onCopy).toBe("function");
+		expect(
+			findByPredicate(
+				row,
+				(node) => node?.props?.accessibilityLabel === "View",
+			),
+		).toHaveLength(0);
+		expect(
+			findByPredicate(
+				row,
+				(node) => node?.props?.accessibilityLabel === "Edit",
+			),
+		).toHaveLength(1);
+		expect(
+			findByPredicate(
+				row,
+				(node) => node?.props?.accessibilityLabel === "Delete",
+			),
+		).toHaveLength(1);
 
-		const cardViewButton = findByPredicate(
-			row,
-			(node) =>
-				node?.props?.accessibilityLabel === "View" &&
-				typeof node?.props?.onPress === "function",
-		)[0];
-		cardViewButton.props.onPress();
-		const cardUpdater = setRevealedIds.mock.calls.at(-1)?.[0] as (
-			current: ReadonlySet<string>,
-		) => ReadonlySet<string>;
-		expect(cardUpdater(new Set())).toEqual(new Set(["c1"]));
+		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
+		const headerRight = navigation.setOptions.mock.calls.at(-1)?.[0]
+			?.headerRight as () => any;
+		const headerChildren = (
+			headerRight().props.children as readonly unknown[]
+		).filter(Boolean);
+		expect(headerChildren).toHaveLength(2);
+		const revealButton = findByPredicate(
+			headerRight(),
+			(node) => node?.props?.accessibilityLabel === "Show card details",
+		)[0] as { props: Record<string, any> };
+		expect(revealButton.props.icon).toBe("eye-outline");
+		expect(revealButton.props.isActive).toBe(false);
+		revealButton.props.onPress();
+		const allUpdater = setAllRevealed.mock.calls.at(-1)?.[0] as (
+			current: boolean,
+		) => boolean;
+		expect(allUpdater(false)).toBe(true);
+		expect(allUpdater(true)).toBe(false);
 
 		const passwordList = findByPredicate(
 			VaultScreen({
@@ -986,6 +1018,103 @@ describe("VaultScreen", () => {
 		expect(updater(new Set(["p1"]))).toEqual(new Set());
 	});
 
+	it("shows one global reveal toggle left of search on cards, never on passwords", async () => {
+		const navigation = { navigate: vi.fn(), setOptions: vi.fn() };
+		const setAllRevealed = vi.fn();
+		const cards = [
+			{
+				id: "i1",
+				name: "Aadhaar",
+				cardType: "IDENTITY_CARD",
+				cardNumber: "1234",
+				network: "AADHAAR",
+			},
+			{
+				id: "c1",
+				name: "Visa",
+				cardType: "CREDIT_CARD",
+				cardNumber: "4111",
+				network: "VISA",
+			},
+			{
+				id: "d1",
+				name: "RuPay",
+				cardType: "DEBIT_CARD",
+				cardNumber: "6070",
+				network: "RUPAY",
+			},
+		];
+		let call = 0;
+		reactMocks.useState.mockImplementation((initial: any) => {
+			call += 1;
+			if (call === 2) return [cards, vi.fn()];
+			if (call === 10) return [true, setAllRevealed];
+			return [
+				typeof initial === "function" ? initial() : initial,
+				vi.fn(),
+			];
+		});
+
+		const cardTree = VaultScreen({
+			navigation,
+			route: { key: "gt", name: "Vault", params: { kind: "CARD" } },
+		} as any);
+		await flush();
+
+		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
+		const headerRight = navigation.setOptions.mock.calls.at(-1)?.[0]
+			?.headerRight as () => any;
+		const headerChildren = (
+			headerRight().props.children as readonly unknown[]
+		).filter(Boolean) as { props: Record<string, any> }[];
+		expect(headerChildren).toHaveLength(2);
+		expect(headerChildren[0]?.props.accessibilityLabel).toBe(
+			"Hide card details",
+		);
+		expect(headerChildren[0]?.props.icon).toBe("eye-off-outline");
+		expect(headerChildren[1]?.props.accessibilityLabel).toBe("Search");
+
+		const list = findByPredicate(
+			cardTree,
+			(node) => typeof node?.props?.renderItem === "function",
+		)[0];
+		for (const entry of cards) {
+			const row = list.props.renderItem({
+				item: { kind: "CARD", entry },
+			});
+			const paymentCard = findByPredicate(
+				row,
+				(node) => node?.props?.card?.id === entry.id,
+			)[0];
+			expect(paymentCard.props.isRevealed).toBe(true);
+		}
+
+		const passwordNavigation = {
+			navigate: vi.fn(),
+			setOptions: vi.fn(),
+		};
+		VaultScreen({
+			navigation: passwordNavigation,
+			route: {
+				key: "gp",
+				name: "Vault",
+				params: { kind: "PASSWORD" },
+			},
+		} as any);
+		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
+		const passwordHeaderRight = passwordNavigation.setOptions.mock.calls.at(
+			-1,
+		)?.[0]?.headerRight as () => any;
+		expect(
+			findByPredicate(
+				passwordHeaderRight(),
+				(node) =>
+					node?.props?.accessibilityLabel === "Show card details" ||
+					node?.props?.accessibilityLabel === "Hide card details",
+			),
+		).toHaveLength(0);
+	});
+
 	it("shows card and password details when revealed", async () => {
 		const navigation = { navigate: vi.fn(), setOptions: vi.fn() };
 		const card = {
@@ -1010,8 +1139,9 @@ describe("VaultScreen", () => {
 			call += 1;
 			if (call === 1) return [[password], vi.fn()];
 			if (call === 2) return [[card], vi.fn()];
-			if (call === 8 || call === 17)
+			if (call === 8 || call === 18)
 				return [new Set(["c1", "p1"]), vi.fn()];
+			if (call === 10) return [true, vi.fn()];
 			return [
 				typeof initial === "function" ? initial() : initial,
 				vi.fn(),
@@ -1042,13 +1172,17 @@ describe("VaultScreen", () => {
 				cardRow,
 				(node) => node?.props?.accessibilityLabel === "Hide",
 			),
-		).toHaveLength(1);
-		expect(
-			findByPredicate(
-				cardRow,
-				(node) => node?.props?.name === "eye-off-outline",
-			),
-		).toHaveLength(1);
+		).toHaveLength(0);
+
+		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
+		const headerRight = navigation.setOptions.mock.calls.at(-1)?.[0]
+			?.headerRight as () => any;
+		const hideButton = findByPredicate(
+			headerRight(),
+			(node) => node?.props?.accessibilityLabel === "Hide card details",
+		)[0] as { props: Record<string, any> };
+		expect(hideButton.props.icon).toBe("eye-off-outline");
+		expect(hideButton.props.isActive).toBe(true);
 
 		const passwordTree = VaultScreen({
 			navigation,

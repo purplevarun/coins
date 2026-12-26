@@ -188,11 +188,9 @@ The app creates any missing current-schema tables automatically using the fully
 migrated 2026.12.04 schema as its baseline. Completed migrations have been retired:
 `SCHEMA_MIGRATIONS` is empty, and `migrateDatabase` runs whatever is added to it
 after schema creation for fresh databases and temporary restore databases. The
-database is compacted on the first app start or
-foreground return of each local calendar day. Successful completion shows a
-"Vacuum done!" toast. The last successful compaction day is stored in settings;
-same-day skips and failed attempts do not show a success toast. Failed attempts
-are retried on a later open.
+database is compacted (VACUUM) in the background on every app start and every
+return to the foreground. It runs fire-and-forget off the JS thread; failed
+attempts are logged and retried on the next trigger.
 Older, unmigrated databases and backups are no longer automatically upgraded.
 
 Backups must contain every live table, including transaction items. After applying

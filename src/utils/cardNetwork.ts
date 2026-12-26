@@ -1,19 +1,45 @@
 import type CardNetwork from "@/types/CardNetwork";
 import type CardNetworkId from "@/types/CardNetworkId";
 import type CardNetworkInput from "@/types/CardNetworkInput";
+import type CardProduct from "@/types/CardProduct";
 
 const CARD_NETWORKS: Record<CardNetworkId, CardNetwork> = {
 	AADHAAR: {
 		accent: "#D9500F",
-		colors: ["#FBF3E3", "#F0DFC0"],
+		colors: ["#FDFBF5", "#F1EAD8"],
 		footerText: "मेरा आधार, मेरी पहचान",
 		header: "Government of India",
-		headerColor: "#1A7A3C",
+		headerColor: "#D9500F",
 		id: "AADHAAR",
 		label: "AADHAAR",
 		light: true,
 		numberCenter: true,
 		topStripe: ["#FF9933", "#FFFFFF", "#138808"],
+	},
+	AMAZON_ICICI: {
+		accent: "#FFFFFF",
+		brand: {
+			bottomRight: { mark: true },
+			chip: "mid-left",
+			chipTone: "silver",
+			topLeft: {
+				color: "#FFFFFF",
+				text: "amazon pay",
+				underline: "#FF9900",
+			},
+			topRight: {
+				color: "#FFFFFF",
+				dot: "#F5842B",
+				italic: true,
+				text: "ICICI Bank",
+			},
+		},
+		colors: ["#242428", "#0C0C0F"],
+		id: "AMAZON_ICICI",
+		label: "VISA",
+		mark: { kind: "visa" },
+		nameColor: "#C7CEEA",
+		numberColor: "#C7CEEA",
 	},
 	AMEX: {
 		accent: "#1A1A1A",
@@ -28,6 +54,49 @@ const CARD_NETWORKS: Record<CardNetworkId, CardNetwork> = {
 		label: "AMEX",
 		light: true,
 		mark: { kind: "amex" },
+	},
+	AXIS_AMEX: {
+		accent: "#FFFFFF",
+		brand: {
+			bottomRight: { mark: true, sub: "MAX" },
+			chip: "mid-left",
+			motif: "chevrons",
+			topLeft: {
+				bold: true,
+				color: "#FFFFFF",
+				dot: "#97144D",
+				text: "AXIS BANK",
+			},
+			topRight: { bold: true, color: "#FFFFFF", text: "PRIVILEGE" },
+		},
+		colors: ["#1E1E20", "#0A0A0C"],
+		id: "AXIS_AMEX",
+		label: "AMEX",
+		mark: { kind: "amex" },
+		numberColor: "#DBDDE2",
+	},
+	AXIS_PRESTIGE: {
+		accent: "#1A1A1A",
+		brand: {
+			bottomRight: { mark: true, sub: "Platinum" },
+			chip: "mid-left",
+			motif: "nib",
+			sideLabel: "Debit Card",
+			topLeft: { bold: true, color: "#97144D", text: "AXIS BANK" },
+			topRight: {
+				bold: true,
+				color: "#1A1A1A",
+				outline: "#FFFFFF",
+				text: "PRESTIGE",
+			},
+		},
+		colors: ["#F5F5F7", "#DCDEE4"],
+		id: "AXIS_PRESTIGE",
+		label: "VISA",
+		light: true,
+		mark: { kind: "visa" },
+		nameColor: "#33333A",
+		numberColor: "#55555E",
 	},
 	DINERS: {
 		accent: "#FFFFFF",
@@ -57,6 +126,31 @@ const CARD_NETWORKS: Record<CardNetworkId, CardNetwork> = {
 		colors: ["#2C2C34", "#16161C"],
 		id: "GENERIC",
 		label: "",
+	},
+	HDFC_ORNGE: {
+		accent: "#FFFFFF",
+		brand: {
+			bottomRight: { mark: true },
+			center: { color: "#D9DADE", text: "ornge" },
+			chip: "mid-right",
+			motif: "arcs",
+			topLeft: {
+				bold: true,
+				color: "#FFFFFF",
+				dot: "#FC8019",
+				text: "Swiggy",
+			},
+			topRight: {
+				bold: true,
+				boxed: true,
+				color: "#FFFFFF",
+				text: "HDFC BANK",
+			},
+		},
+		colors: ["#DD6420", "#1F2A6E"],
+		id: "HDFC_ORNGE",
+		label: "mastercard",
+		mark: { kind: "circles", colors: ["#EB001B", "#F79E1B"] },
 	},
 	IDENTITY: {
 		accent: "#A882FF",
@@ -88,8 +182,9 @@ const CARD_NETWORKS: Record<CardNetworkId, CardNetwork> = {
 	},
 	PAN_CARD: {
 		accent: "#24408F",
-		colors: ["#C9D5F4", "#A5B6E4"],
+		colors: ["#C4DAEF", "#9FBEDE"],
 		header: "INCOME TAX DEPARTMENT",
+		headerColor: "#6B2737",
 		headerLabel: "",
 		headerRight: "GOVT. OF INDIA",
 		numberColor: "#1B3B8F",
@@ -110,6 +205,56 @@ const CARD_NETWORKS: Record<CardNetworkId, CardNetwork> = {
 		id: "RUPAY",
 		label: "RuPay",
 		mark: { kind: "rupay" },
+	},
+	SBI_GLOBAL: {
+		accent: "#1F3D8F",
+		brand: {
+			bottomRight: { mark: true, sub: "RuPay" },
+			chip: "mid-left",
+			motif: "bags",
+			sideLabel: "International Debit Card",
+			topLeft: {
+				bold: true,
+				color: "#C8102E",
+				sub: "DEBIT + PREPAID",
+				text: "GLOBAL",
+			},
+			topRight: {
+				bold: true,
+				color: "#1F3D8F",
+				dot: "#42A5F5",
+				text: "SBI",
+			},
+		},
+		colors: ["#FFFFFF", "#ECEFF4"],
+		id: "SBI_GLOBAL",
+		label: "RuPay",
+		light: true,
+		mark: { kind: "rupay" },
+		nameColor: "#1A1A2E",
+		numberColor: "#1A1A2E",
+	},
+	SCAPIA: {
+		accent: "#FFFFFF",
+		backColors: ["#1A1A1A", "#0A0A0D"],
+		brand: {
+			band: {
+				colors: ["#141416", "#141416"],
+				left: {
+					color: "#E7C69E",
+					text: "Federal Bank",
+					underline: "#E7C69E",
+				},
+				right: { bold: true, color: "#FFFFFF", text: "scapia" },
+			},
+			chip: "mid-left",
+			chipTone: "silver",
+		},
+		colors: ["#F0523C", "#D5341F"],
+		id: "SCAPIA",
+		label: "VISA",
+		mark: { kind: "visa" },
+		nameColor: "#FBE0D4",
 	},
 	UAN: {
 		accent: "#1B5EAB",
@@ -173,6 +318,36 @@ const NETWORK_TEXT_PATTERNS: readonly (readonly [RegExp, CardNetworkId])[] = [
 	[/\bjcb\b/i, "JCB"],
 ];
 
+const CARD_PRODUCTS: readonly CardProduct[] = [
+	{ namePattern: /scapia/i, network: "VISA", theme: CARD_NETWORKS.SCAPIA },
+	{
+		namePattern: /amazon/i,
+		network: "VISA",
+		theme: CARD_NETWORKS.AMAZON_ICICI,
+	},
+	{
+		namePattern: /axis/i,
+		network: "AMEX",
+		theme: CARD_NETWORKS.AXIS_AMEX,
+	},
+	{
+		namePattern: /hdfc|swiggy|ornge|orange/i,
+		network: "MASTERCARD",
+		theme: CARD_NETWORKS.HDFC_ORNGE,
+	},
+	{
+		cardType: "DEBIT_CARD",
+		namePattern: /axis|prestige/i,
+		network: "VISA",
+		theme: CARD_NETWORKS.AXIS_PRESTIGE,
+	},
+	{
+		namePattern: /sbi|state\s*bank/i,
+		network: "RUPAY",
+		theme: CARD_NETWORKS.SBI_GLOBAL,
+	},
+];
+
 const ID_DOC_TEXT_PATTERNS: readonly (readonly [RegExp, CardNetworkId])[] = [
 	[/aadhaar|aadhar|adhar|uidai/i, "AADHAAR"],
 	[/driv(?:ing|er)?\s*licen[cs]e|licen[cs]e|\bdl\b/i, "DRIVING_LICENCE"],
@@ -215,14 +390,25 @@ const matchNumber = (digits: string): CardNetworkId | null => {
 	return null;
 };
 
+const detectPaymentNetworkId = (card: CardNetworkInput): CardNetworkId => {
+	for (const [pattern, id] of NETWORK_TEXT_PATTERNS) {
+		if (pattern.test(card.network)) return id;
+	}
+	return matchNumber(card.cardNumber.replace(/\D/g, "")) ?? "GENERIC";
+};
+
 const detectCardNetwork = (card: CardNetworkInput): CardNetwork => {
 	if (card.cardType === "IDENTITY_CARD") return detectIdDocument(card);
-	for (const [pattern, id] of NETWORK_TEXT_PATTERNS) {
-		if (pattern.test(card.network)) return CARD_NETWORKS[id];
+	const networkId = detectPaymentNetworkId(card);
+	for (const product of CARD_PRODUCTS) {
+		if (
+			(!product.network || product.network === networkId) &&
+			(!product.cardType || product.cardType === card.cardType) &&
+			product.namePattern.test(card.name)
+		)
+			return product.theme;
 	}
-	const numberMatch = matchNumber(card.cardNumber.replace(/\D/g, ""));
-	if (numberMatch) return CARD_NETWORKS[numberMatch];
-	return CARD_NETWORKS.GENERIC;
+	return CARD_NETWORKS[networkId];
 };
 
 export { CARD_NETWORKS, detectCardNetwork };

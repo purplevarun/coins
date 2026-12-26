@@ -161,4 +161,88 @@ describe("detectCardNetwork", () => {
 			kind: "circles",
 		});
 	});
+
+	it.each([
+		{
+			expected: "AMAZON_ICICI",
+			name: "Amazon ICICI Credit Card",
+			network: "visa",
+		},
+		{
+			expected: "SCAPIA",
+			name: "Scapia CC",
+			network: "visa",
+		},
+		{
+			expected: "AXIS_AMEX",
+			name: "Axis Amex CC",
+			network: "amex",
+		},
+		{
+			expected: "HDFC_ORNGE",
+			name: "HDFC Orange CC",
+			network: "mastercard",
+		},
+		{
+			expected: "HDFC_ORNGE",
+			name: "HDFC Swiggy Credit Card",
+			network: "mastercard",
+		},
+		{
+			cardType: "DEBIT_CARD",
+			expected: "AXIS_PRESTIGE",
+			name: "Axis Debit Card",
+			network: "visa",
+		},
+		{
+			cardType: "DEBIT_CARD",
+			expected: "SBI_GLOBAL",
+			name: "SBI Debit Card",
+			network: "rupay",
+		},
+	])(
+		"applies the $expected product theme for '$name' ($network)",
+		({ cardType, expected, name, network }) => {
+			expect(
+				detectCardNetwork(card({ cardType, name, network })).id,
+			).toBe(expected);
+		},
+	);
+
+	it.each([
+		{
+			cardType: "CREDIT_CARD",
+			expected: "VISA",
+			name: "Axis Debit Card",
+			network: "visa",
+		},
+		{
+			expected: "GENERIC",
+			name: "Amazon Store Card",
+			network: "",
+		},
+		{
+			expected: "AMEX",
+			name: "Random Amex",
+			network: "amex",
+		},
+		{
+			expected: "VISA",
+			name: "Random Visa",
+			network: "visa",
+		},
+		{
+			cardType: "DEBIT_CARD",
+			expected: "RUPAY",
+			name: "Random Bank",
+			network: "rupay",
+		},
+	])(
+		"keeps the $expected network theme for '$name' ($network)",
+		({ cardType, expected, name, network }) => {
+			expect(
+				detectCardNetwork(card({ cardType, name, network })).id,
+			).toBe(expected);
+		},
+	);
 });

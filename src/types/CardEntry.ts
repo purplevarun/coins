@@ -9,6 +9,10 @@ type CardEntry = Readonly<{
 	cvv: string;
 	pin: string;
 	network: string;
+	holderName: string;
+	fatherName: string;
+	dob: string;
+	gender: string;
 	createdAt: number;
 	updatedAt: number;
 }>;

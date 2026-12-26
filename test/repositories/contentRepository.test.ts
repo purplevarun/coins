@@ -9,6 +9,7 @@ const {
 	getCardRows,
 	getPasswordRow,
 	getPasswordRows,
+	upsertCardDetailsRow,
 	upsertCardRow,
 	upsertPasswordRow,
 } = contentRepository;
@@ -67,6 +68,10 @@ describe("contentRepository", () => {
 			cvv: "111",
 			pin: "0000",
 			network: "VISA",
+			holderName: "",
+			fatherName: "",
+			dob: "",
+			gender: "",
 			createdAt: 1,
 			updatedAt: 2,
 		});
@@ -118,6 +123,10 @@ describe("contentRepository", () => {
 			cvv: "111",
 			pin: "0000",
 			network: "VISA",
+			holderName: "",
+			fatherName: "",
+			dob: "",
+			gender: "",
 			createdAt: 1,
 			updatedAt: 2,
 		});
@@ -135,6 +144,71 @@ describe("contentRepository", () => {
 		);
 
 		expect(database.runAsync).toHaveBeenCalledTimes(2);
+	});
+
+	it("joins card detail fields and upserts them by card id", async () => {
+		const database = {
+			getAllAsync: vi
+				.fn()
+				.mockResolvedValue([{ holderName: "Varun", id: "c1" }]),
+			getFirstAsync: vi
+				.fn()
+				.mockResolvedValue({ holderName: "Varun", id: "c1" }),
+			runAsync: vi
+				.fn<TestAsyncFunction>()
+				.mockResolvedValue({ changes: 0 }),
+		} as any;
+
+		await getCardRows(database);
+		expect(database.getAllAsync).toHaveBeenCalledWith(
+			expect.stringContaining("card_details"),
+		);
+		await getCardRow(database, "c1");
+		expect(database.getFirstAsync).toHaveBeenCalledWith(
+			expect.stringContaining("card_details"),
+			"c1",
+		);
+
+		await upsertCardDetailsRow(database, {
+			cardId: "c1",
+			dob: "24/08/2000",
+			fatherName: "Sanjeev Kedia",
+			gender: "Male",
+			holderName: "Varun Kedia",
+		});
+		expect(database.runAsync).toHaveBeenCalledWith(
+			expect.stringContaining("INSERT INTO card_details"),
+			"c1",
+			"Varun Kedia",
+			"Sanjeev Kedia",
+			"24/08/2000",
+			"Male",
+		);
+	});
+
+	it("updates card detail fields without inserting", async () => {
+		const database = {
+			runAsync: vi
+				.fn<TestAsyncFunction>()
+				.mockResolvedValue({ changes: 1 }),
+		} as any;
+
+		await upsertCardDetailsRow(database, {
+			cardId: "c1",
+			dob: "24/08/2000",
+			fatherName: "Sanjeev Kedia",
+			gender: "Male",
+			holderName: "Varun Kedia",
+		});
+		expect(database.runAsync).toHaveBeenCalledWith(
+			expect.stringContaining("UPDATE card_details"),
+			"Varun Kedia",
+			"Sanjeev Kedia",
+			"24/08/2000",
+			"Male",
+			"c1",
+		);
+		expect(database.runAsync).toHaveBeenCalledTimes(1);
 	});
 
 	it("deletes content rows", async () => {

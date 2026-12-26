@@ -79,7 +79,11 @@ const CARD = {
 	cardType: "CREDIT_CARD" as CardType,
 	createdAt: 0,
 	cvv: "123",
+	dob: "",
 	expiry: "12/30",
+	fatherName: "",
+	gender: "",
+	holderName: "",
 	id: "c1",
 	name: "Personal Visa",
 	network: "Visa",
@@ -388,5 +392,293 @@ describe("PaymentCard", () => {
 		const texts = textsOf(tree);
 		expect(texts).toContain("••••  ••••  ••••  ••••");
 		expect(texts).toContain("No username");
+	});
+
+	it("keeps the VISA wordmark fully visible instead of truncating it", () => {
+		const tree = PaymentCard({ card: CARD });
+		const marks = findByPredicate(
+			tree,
+			(node) =>
+				typeof node?.type === "function" &&
+				node?.props?.label === "VISA",
+		);
+		expect(marks.length).toBeGreaterThan(0);
+		for (const mark of marks) {
+			const visaTexts = findByPredicate(
+				mark.type(mark.props),
+				(node) => node?.props?.children === "VISA",
+			);
+			expect(visaTexts.length).toBeGreaterThan(0);
+			for (const text of visaTexts) {
+				expect(text.props.adjustsFontSizeToFit).toBe(true);
+			}
+		}
+	});
+
+	it("renders the back network mark inside the bottom row so it cannot cover the PIN value", () => {
+		const tree = PaymentCard({ card: CARD });
+		const holdsPinAndMark = (node: any): boolean =>
+			findByPredicate(node, (c) => c?.props?.label === "PIN").length >
+				0 &&
+			findByPredicate(
+				node,
+				(c) =>
+					typeof c?.type === "function" && c?.props?.label === "VISA",
+			).length > 0;
+		const holders = findByPredicate(tree, holdsPinAndMark);
+		const innermost = holders[holders.length - 1];
+		expect(
+			findByPredicate(
+				innermost,
+				(c) => c?.props?.label === "Card number",
+			),
+		).toHaveLength(0);
+	});
+
+	it("groups 15-digit numbers like a real amex 4-6-5", () => {
+		const card = { ...CARD, cardNumber: "370987015122054" };
+		expect(textsOf(PaymentCard({ card }))).toContain("••••  ••••••  22054");
+		expect(textsOf(PaymentCard({ card, isRevealed: true }))).toContain(
+			"3709  870151  22054",
+		);
+	});
+
+	it("groups 14-digit numbers like a real diners 4-6-4", () => {
+		const card = { ...CARD, cardNumber: "30569309025904" };
+		expect(textsOf(PaymentCard({ card }))).toContain("••••  ••••••  5904");
+		expect(textsOf(PaymentCard({ card, isRevealed: true }))).toContain(
+			"3056  930902  5904",
+		);
+	});
+
+	it.each([
+		{
+			name: "Amazon ICICI Credit Card",
+			network: "visa",
+			texts: ["amazon pay", "ICICI Bank"],
+		},
+		{
+			name: "Scapia CC",
+			network: "visa",
+			texts: ["Federal Bank", "scapia"],
+		},
+		{
+			name: "Axis Amex CC",
+			network: "amex",
+			texts: ["AXIS BANK", "PRIVILEGE", "MAX"],
+		},
+		{
+			name: "HDFC Orange CC",
+			network: "mastercard",
+			texts: ["Swiggy", "HDFC BANK", "ornge"],
+		},
+		{
+			cardType: "DEBIT_CARD",
+			name: "Axis Debit Card",
+			network: "visa",
+			texts: ["AXIS BANK", "PRESTIGE", "Platinum", "Debit Card"],
+		},
+		{
+			cardType: "DEBIT_CARD",
+			name: "SBI Debit Card",
+			network: "rupay",
+			texts: [
+				"GLOBAL",
+				"DEBIT + PREPAID",
+				"SBI",
+				"International Debit Card",
+			],
+		},
+	])(
+		"renders the $name product theme",
+		({ cardType, name, network, texts }) => {
+			const tree = PaymentCard({
+				card: {
+					...CARD,
+					cardType: (cardType ?? "CREDIT_CARD") as CardType,
+					name,
+					network,
+				},
+			});
+			const renderedTexts = textsOf(tree);
+			for (const text of texts) {
+				expect(renderedTexts).toContain(text);
+			}
+		},
+	);
+
+	it("renders the Axis Prestige wordmark dark with a white outline", () => {
+		const tree = PaymentCard({
+			card: {
+				...CARD,
+				cardType: "DEBIT_CARD",
+				name: "Axis Debit Card",
+				network: "visa",
+			},
+		});
+		const prestige = findByPredicate(
+			tree,
+			(node) => node?.props?.children === "PRESTIGE",
+		)[0];
+		const styleArray = (
+			Array.isArray(prestige?.props?.style)
+				? prestige.props.style
+				: [prestige?.props?.style]
+		).filter((entry: unknown): entry is Record<string, unknown> => !!entry);
+		const merged = Object.assign({}, ...styleArray) as Record<
+			string,
+			unknown
+		>;
+		expect(merged.color).toBe("#1A1A1A");
+		expect(merged.textShadowColor).toBe("#FFFFFF");
+	});
+
+	it("renders identity detail fields on the front", () => {
+		const tree = PaymentCard({
+			card: {
+				...CARD,
+				cardType: "IDENTITY_CARD",
+				dob: "24/08/2000",
+				fatherName: "Sanjeev Kedia",
+				gender: "Male",
+				holderName: "Varun Kedia",
+				network: "Aadhaar",
+			},
+		});
+		const texts = textsOf(tree);
+		for (const text of [
+			"Varun Kedia",
+			"Sanjeev Kedia",
+			"24/08/2000",
+			"Male",
+			"Name",
+			"Father's Name",
+			"Date of Birth",
+			"Gender",
+		]) {
+			expect(texts).toContain(text);
+		}
+	});
+
+	it("renders identity detail fields on a dark theme", () => {
+		const tree = PaymentCard({
+			card: {
+				...CARD,
+				cardType: "IDENTITY_CARD",
+				holderName: "Varun Kedia",
+				network: "",
+			},
+		});
+		expect(textsOf(tree)).toContain("Varun Kedia");
+	});
+
+	it("skips empty identity detail fields", () => {
+		const tree = PaymentCard({
+			card: {
+				...CARD,
+				cardType: "IDENTITY_CARD",
+				holderName: "Varun Kedia",
+				network: "Aadhaar",
+			},
+		});
+		const texts = textsOf(tree);
+		expect(texts).toContain("Varun Kedia");
+		expect(texts).not.toContain("Father's Name");
+		expect(texts).not.toContain("Gender");
+	});
+
+	it("hides the card name row when identity details are present", () => {
+		const detailed = PaymentCard({
+			card: {
+				...CARD,
+				cardType: "IDENTITY_CARD",
+				holderName: "Varun Kedia",
+				name: "Aadhar Card",
+				network: "Aadhaar",
+			},
+		});
+		expect(textsOf(detailed)).not.toContain("Aadhar Card");
+
+		const plain = PaymentCard({
+			card: {
+				...CARD,
+				cardType: "IDENTITY_CARD",
+				name: "Aadhar Card",
+				network: "Aadhaar",
+			},
+		});
+		expect(textsOf(plain)).toContain("Aadhar Card");
+	});
+
+	it("keeps brand element text at full width instead of truncating it", () => {
+		const tree = PaymentCard({
+			card: { ...CARD, name: "ICICI Amazon Pay", network: "visa" },
+		});
+		const brandTexts = findByPredicate(
+			tree,
+			(node) => node?.props?.children === "ICICI Bank",
+		);
+		expect(brandTexts.length).toBeGreaterThan(0);
+		for (const node of brandTexts) {
+			const flat = [node.props.style].flat(Infinity);
+			expect(
+				flat.some(
+					(entry: any) =>
+						entry &&
+						typeof entry === "object" &&
+						entry.flexShrink === 0,
+				),
+			).toBe(true);
+			expect(node.props.adjustsFontSizeToFit).toBe(true);
+			expect(node.props.minimumFontScale).toBeLessThan(1);
+		}
+	});
+
+	it("auto-shrinks every single-line card text instead of truncating it", () => {
+		const cases = [
+			{ ...CARD, name: "ICICI Amazon Pay", network: "visa" },
+			{ ...CARD, cardType: "DEBIT_CARD" as CardType, network: "RuPay" },
+			{
+				...CARD,
+				cardType: "DEBIT_CARD" as CardType,
+				name: "SBI",
+				network: "RuPay",
+			},
+			{
+				...CARD,
+				cardType: "IDENTITY_CARD" as CardType,
+				holderName: "Varun Kedia",
+				network: "Aadhaar",
+			},
+			{ ...CARD, network: "amex" },
+		];
+		for (const card of cases) {
+			const offenders = findByPredicate(
+				PaymentCard({ card }),
+				(node) =>
+					node?.props?.numberOfLines === 1 &&
+					node?.props?.adjustsFontSizeToFit !== true,
+			);
+			expect(offenders).toHaveLength(0);
+		}
+	});
+
+	it("drops the wordmark from the back network mark so the rows keep their width", () => {
+		const tree = PaymentCard({
+			card: { ...CARD, network: "mastercard" },
+		});
+		const marks = findByPredicate(
+			tree,
+			(node) =>
+				typeof node?.type === "function" &&
+				node?.props?.label === "mastercard",
+		);
+		expect(marks).toHaveLength(2);
+		const compactMark = marks.find((mark) => mark.props.compact);
+		expect(compactMark).toBeTruthy();
+		const compactTexts = textsOf(compactMark.type(compactMark.props));
+		expect(compactTexts).not.toContain("mastercard");
+		const fullMark = marks.find((mark) => !mark.props.compact);
+		expect(textsOf(fullMark.type(fullMark.props))).toContain("mastercard");
 	});
 });

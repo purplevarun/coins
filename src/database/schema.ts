@@ -141,6 +141,14 @@ CREATE TABLE IF NOT EXISTS cards (
 	updated_at INTEGER
 );
 
+CREATE TABLE IF NOT EXISTS card_details (
+	card_id TEXT,
+	holder_name TEXT,
+	father_name TEXT,
+	dob TEXT,
+	gender TEXT
+);
+
 CREATE TABLE IF NOT EXISTS settings (
 	key TEXT,
 	value TEXT,

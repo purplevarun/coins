@@ -9,6 +9,7 @@ import Notice from "@/components/Notice";
 import ScreenContainer from "@/components/ScreenContainer";
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
+import financeConstants from "@/constants/financeConstants";
 import MESSAGES from "@/constants/messageConstants";
 import styleConstants from "@/constants/styleConstants";
 import useAppDialog from "@/hooks/useAppDialog";
@@ -66,6 +67,10 @@ const VaultFormScreen = ({
 	const [network, setNetwork] = useState("");
 	const [isSaving, setIsSaving] = useState(false);
 	const [error, setError] = useState("");
+	const [holderName, setHolderName] = useState("");
+	const [fatherName, setFatherName] = useState("");
+	const [dob, setDob] = useState("");
+	const [gender, setGender] = useState("");
 
 	useEffect(() => {
 		const getEntry = async (): Promise<void> => {
@@ -91,6 +96,10 @@ const VaultFormScreen = ({
 					setCvv(entry.cvv);
 					setPin(entry.pin);
 					setNetwork(entry.network);
+					setHolderName(entry.holderName);
+					setFatherName(entry.fatherName);
+					setDob(entry.dob);
+					setGender(entry.gender);
 				}
 			} catch (caughtError: unknown) {
 				setError(getErrorMessage(caughtError));
@@ -121,6 +130,10 @@ const VaultFormScreen = ({
 					cvv: isIdentity ? "" : cvv,
 					pin: isIdentity ? "" : pin,
 					network,
+					holderName: isIdentity ? holderName : "",
+					fatherName: isIdentity ? fatherName : "",
+					dob: isIdentity ? dob : "",
+					gender: isIdentity ? gender : "",
 				});
 			}
 			refreshData();
@@ -156,6 +169,16 @@ const VaultFormScreen = ({
 			},
 		});
 	};
+
+	const baseNetworkOptions =
+		cardType === "IDENTITY_CARD"
+			? financeConstants.IDENTITY_NETWORK_OPTIONS
+			: financeConstants.PAYMENT_NETWORK_OPTIONS;
+	const networkOptions =
+		network !== "" &&
+		!baseNetworkOptions.some((option) => option.value === network)
+			? [...baseNetworkOptions, { label: network, value: network }]
+			: baseNetworkOptions;
 
 	return (
 		<ScreenContainer>
@@ -249,9 +272,11 @@ const VaultFormScreen = ({
 										: formatCardNumberInput(cardNumber)
 								}
 							/>
-							<TextField
+							<SelectField
+								isOptional
 								label={MESSAGES.VAULT_FORM.NETWORK}
-								onChangeText={setNetwork}
+								onChange={setNetwork}
+								options={networkOptions}
 								placeholder={
 									cardType === "IDENTITY_CARD"
 										? MESSAGES.VAULT_FORM
@@ -261,6 +286,39 @@ const VaultFormScreen = ({
 								}
 								value={network}
 							/>
+							{cardType === "IDENTITY_CARD" ? (
+								<>
+									<TextField
+										label={MESSAGES.VAULT_FORM.HOLDER_NAME}
+										onChangeText={setHolderName}
+										placeholder={
+											MESSAGES.VAULT_FORM
+												.HOLDER_NAME_PLACEHOLDER
+										}
+										value={holderName}
+									/>
+									<TextField
+										label={MESSAGES.VAULT_FORM.FATHER_NAME}
+										onChangeText={setFatherName}
+										value={fatherName}
+									/>
+									<TextField
+										label={
+											MESSAGES.VAULT_FORM.DATE_OF_BIRTH
+										}
+										onChangeText={setDob}
+										placeholder={
+											MESSAGES.VAULT_FORM.DOB_PLACEHOLDER
+										}
+										value={dob}
+									/>
+									<TextField
+										label={MESSAGES.VAULT_FORM.GENDER}
+										onChangeText={setGender}
+										value={gender}
+									/>
+								</>
+							) : null}
 							{cardType !== "IDENTITY_CARD" ? (
 								<>
 									<TextField
