@@ -18,7 +18,7 @@ import AppButton from "@/components/AppButton";
 import EmptyState from "@/components/EmptyState";
 import FloatingAddButton from "@/components/FloatingAddButton";
 import GlassCard from "@/components/GlassCard";
-import HeaderIconButton from "@/components/HeaderIconButton";
+import HeaderMenu from "@/components/HeaderMenu";
 import ListHeader from "@/components/ListHeader";
 import Notice from "@/components/Notice";
 import PaymentCard from "@/components/PaymentCard";
@@ -180,40 +180,41 @@ const VaultScreen = ({
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerRight: () => (
-				<View style={styles.headerActions}>
-					{kind === "CARD" ? (
-						<HeaderIconButton
-							accessibilityLabel={
-								allRevealed
-									? MESSAGES.VAULT.HIDE_CARD_DETAILS
-									: MESSAGES.VAULT.SHOW_CARD_DETAILS
-							}
-							icon={
-								allRevealed ? "eye-off-outline" : "eye-outline"
-							}
-							isActive={allRevealed}
-							onPress={() =>
-								setAllRevealed((revealed) => !revealed)
-							}
-						/>
-					) : null}
-					<HeaderIconButton
-						accessibilityLabel={
-							searchVisible
+				<HeaderMenu
+					items={[
+						...(kind === "CARD"
+							? [
+									{
+										icon: allRevealed
+											? ("eye-off-outline" as const)
+											: ("eye-outline" as const),
+										isActive: allRevealed,
+										label: allRevealed
+											? MESSAGES.VAULT.HIDE_CARD_DETAILS
+											: MESSAGES.VAULT.SHOW_CARD_DETAILS,
+										onPress: () =>
+											setAllRevealed(
+												(revealed) => !revealed,
+											),
+									},
+								]
+							: []),
+						{
+							icon: searchVisible
+								? "close-outline"
+								: "search-outline",
+							isActive: searchVisible,
+							label: searchVisible
 								? MESSAGES.COMMON.CLOSE_SEARCH
-								: MESSAGES.COMMON.SEARCH
-						}
-						icon={
-							searchVisible ? "close-outline" : "search-outline"
-						}
-						isActive={searchVisible}
-						onPress={() => {
-							setSearchVisible((visible) => !visible);
-							setSearchQuery("");
-							setSearchDebounced("");
-						}}
-					/>
-				</View>
+								: MESSAGES.COMMON.SEARCH,
+							onPress: () => {
+								setSearchVisible((visible) => !visible);
+								setSearchQuery("");
+								setSearchDebounced("");
+							},
+						},
+					]}
+				/>
 			),
 		});
 	}, [navigation, searchVisible, allRevealed, kind, styles]);
@@ -533,10 +534,6 @@ const themedStyles = createThemedStyles((COLORS) =>
 			flexDirection: FLEX.ROW,
 			alignItems: ALIGN.CENTER,
 			gap: SPACING.S11,
-		},
-		headerActions: {
-			flexDirection: FLEX.ROW,
-			gap: SPACING.S8,
 		},
 		details: {
 			flex: FLEX.FILL,

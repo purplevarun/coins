@@ -3,7 +3,7 @@ import themeConstants from "@/constants/themeConstants";
 import THEME_PALETTES, {
 	THEME_CHART_COLORS,
 } from "@/constants/themePaletteConstants";
-import type HeaderIconButtonProps from "@/types/HeaderIconButtonProps";
+import type HeaderMenuProps from "@/types/HeaderMenuProps";
 import type HeaderOptions from "@test/types/HeaderOptions";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -295,9 +295,7 @@ describe("AnalysisScreen", () => {
 		const navigation = {
 			navigate: vi.fn(),
 			setOptions:
-				vi.fn<
-					(options: HeaderOptions<HeaderIconButtonProps>) => void
-				>(),
+				vi.fn<(options: HeaderOptions<HeaderMenuProps>) => void>(),
 		};
 		const anchorSetter = vi.fn();
 		const breakdownSetter = vi.fn();
@@ -351,30 +349,25 @@ describe("AnalysisScreen", () => {
 		expect(JSON.stringify(tree)).not.toContain("Manage exchange rates");
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
 		expect(navigation.setOptions).toHaveBeenCalledOnce();
-		const headerActions =
-			navigation.setOptions.mock.calls[0]?.[0].headerRight();
-		const clockButton = findByPredicate(
-			headerActions,
-			(node) => node?.props?.accessibilityLabel === "Custom period",
-		)[0];
-		expect(clockButton?.props.icon).toBe("time-outline");
-		expect(clockButton?.props.isActive).toBe(false);
-		clockButton?.props.onPress();
-		const ratesButton = findByPredicate(
-			headerActions,
-			(node) =>
-				node?.props?.accessibilityLabel === "Manage exchange rates",
-		)[0];
-		expect(ratesButton?.props.icon).toBe("swap-horizontal-outline");
-		ratesButton?.props.onPress();
-		const breakdownButton = findByPredicate(
-			headerActions,
-			(node) =>
-				node?.props?.accessibilityLabel === "Show sector breakdown",
-		)[0];
-		expect(breakdownButton?.props.icon).toBe("grid-outline");
-		expect(breakdownButton?.props.isActive).toBe(false);
-		breakdownButton?.props.onPress();
+		const menuItems = navigation.setOptions.mock.calls[0]?.[0].headerRight()
+			.props.items as readonly any[];
+		const clockButton = menuItems.find(
+			(item) => item.label === "Custom period",
+		);
+		expect(clockButton?.icon).toBe("time-outline");
+		expect(clockButton?.isActive).toBe(false);
+		clockButton?.onPress();
+		const ratesButton = menuItems.find(
+			(item) => item.label === "Manage exchange rates",
+		);
+		expect(ratesButton?.icon).toBe("swap-horizontal-outline");
+		ratesButton?.onPress();
+		const breakdownButton = menuItems.find(
+			(item) => item.label === "Show sector breakdown",
+		);
+		expect(breakdownButton?.icon).toBe("grid-outline");
+		expect(breakdownButton?.isActive).toBe(false);
+		breakdownButton?.onPress();
 		const breakdownUpdater = breakdownSetter.mock.calls[0]?.[0];
 		expect(breakdownUpdater("CATEGORIES")).toBe("SECTORS");
 		expect(breakdownUpdater("SECTORS")).toBe("CATEGORIES");
@@ -425,23 +418,20 @@ describe("AnalysisScreen", () => {
 			expect.objectContaining({ mode: "SECTORS" }),
 		);
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
-		const sectorHeaderActions =
-			navigation.setOptions.mock.lastCall?.[0].headerRight();
-		const sectorBreakdownButton = findByPredicate(
-			sectorHeaderActions,
-			(node) =>
-				node?.props?.accessibilityLabel === "Show category breakdown",
-		)[0];
-		expect(sectorBreakdownButton?.props.isActive).toBe(true);
+		const sectorMenuItems =
+			navigation.setOptions.mock.lastCall?.[0].headerRight().props
+				.items as readonly any[];
+		const sectorBreakdownButton = sectorMenuItems.find(
+			(item) => item.label === "Show category breakdown",
+		);
+		expect(sectorBreakdownButton?.isActive).toBe(true);
 	});
 
 	it("keeps exchange rates in the header when currencies are missing", async () => {
 		const navigation = {
 			navigate: vi.fn(),
 			setOptions:
-				vi.fn<
-					(options: HeaderOptions<HeaderIconButtonProps>) => void
-				>(),
+				vi.fn<(options: HeaderOptions<HeaderMenuProps>) => void>(),
 		};
 		let stateCall = 0;
 		reactMocks.useState.mockImplementation((initial: any) => {
@@ -475,12 +465,12 @@ describe("AnalysisScreen", () => {
 		expect(JSON.stringify(tree)).not.toContain("Manage exchange rates");
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
 		expect(navigation.setOptions).toHaveBeenCalledOnce();
-		const ratesButton = findByPredicate(
-			navigation.setOptions.mock.calls[0]?.[0].headerRight(),
-			(node) =>
-				node?.props?.accessibilityLabel === "Manage exchange rates",
-		)[0];
-		ratesButton?.props.onPress();
+		const menuItems = navigation.setOptions.mock.calls[0]?.[0].headerRight()
+			.props.items as readonly any[];
+		const ratesButton = menuItems.find(
+			(item) => item.label === "Manage exchange rates",
+		);
+		ratesButton?.onPress();
 		expect(navigation.navigate).toHaveBeenCalledWith("ExchangeRates");
 	});
 
@@ -488,9 +478,7 @@ describe("AnalysisScreen", () => {
 		const navigation = {
 			navigate: vi.fn(),
 			setOptions:
-				vi.fn<
-					(options: HeaderOptions<HeaderIconButtonProps>) => void
-				>(),
+				vi.fn<(options: HeaderOptions<HeaderMenuProps>) => void>(),
 		};
 		const periodSetter = vi.fn();
 		let stateCall = 0;
@@ -520,12 +508,13 @@ describe("AnalysisScreen", () => {
 		).toHaveLength(0);
 
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
-		const clockButton = findByPredicate(
-			navigation.setOptions.mock.calls[0]?.[0].headerRight(),
-			(node) => node?.props?.accessibilityLabel === "Custom period",
-		)[0];
-		expect(clockButton?.props.isActive).toBe(true);
-		clockButton?.props.onPress();
+		const menuItems = navigation.setOptions.mock.calls[0]?.[0].headerRight()
+			.props.items as readonly any[];
+		const clockButton = menuItems.find(
+			(item) => item.label === "Custom period",
+		);
+		expect(clockButton?.isActive).toBe(true);
+		clockButton?.onPress();
 		expect(periodSetter).toHaveBeenCalledWith("YEAR");
 	});
 

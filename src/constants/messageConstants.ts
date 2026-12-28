@@ -16,6 +16,7 @@ const COMMON = {
 	HIDE: "Hide",
 	IRREVERSIBLE: "This action cannot be undone.",
 	LOAD_MORE: "Load more",
+	MENU: "Menu",
 	NEW: "New",
 	NO_SEARCH_RESULTS: "No results match your search.",
 	RETRY: "Retry",

@@ -15,6 +15,9 @@ vi.mock("@/components/CustomText", () => ({
 vi.mock("@/components/HeaderIconButton", () => ({
 	default: (props: any) => ({ type: "HeaderIconButton", props }),
 }));
+vi.mock("@/components/HeaderMenu", () => ({
+	default: (props: any) => ({ type: "HeaderMenu", props }),
+}));
 vi.mock("@/components/MarqueeText", () => ({
 	default: (props: any) => ({ type: "MarqueeText", props }),
 }));
@@ -50,16 +53,17 @@ const renderHeader = (): any => {
 describe("Header", () => {
 	it("renders the brand and wires both actions", () => {
 		const { onPressSearch, onPressSettings, tree } = renderHeader();
-		const buttons = findByPredicate(
-			tree,
-			(node) => typeof node?.props?.icon === "string",
-		);
-		expect(buttons).toHaveLength(2);
-		expect(
-			buttons.map((button) => button.props.accessibilityLabel),
-		).toEqual(["Search", "Settings"]);
-		buttons[0]?.props.onPress();
-		buttons[1]?.props.onPress();
+		const menu = findByPredicate(tree, (node) =>
+			Array.isArray(node?.props?.items),
+		)[0];
+		const items = menu.props.items as readonly any[];
+		expect(items.map((item) => item.label)).toEqual(["Search", "Settings"]);
+		expect(items.map((item) => item.icon)).toEqual([
+			"search-outline",
+			"settings-outline",
+		]);
+		items[0]?.onPress();
+		items[1]?.onPress();
 		expect(onPressSearch).toHaveBeenCalled();
 		expect(onPressSettings).toHaveBeenCalled();
 		const brand = findByPredicate(

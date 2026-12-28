@@ -1,12 +1,12 @@
 import CustomText from "@/components/CustomText";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Switch, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import AppButton from "@/components/AppButton";
 import DateField from "@/components/DateField";
 import GlassCard from "@/components/GlassCard";
-import HeaderIconButton from "@/components/HeaderIconButton";
+import HeaderMenu from "@/components/HeaderMenu";
 import ModalTextField from "@/components/ModalTextField";
 import Notice from "@/components/Notice";
 import ScreenContainer from "@/components/ScreenContainer";
@@ -17,7 +17,6 @@ import MESSAGES from "@/constants/messageConstants";
 import styleConstants from "@/constants/styleConstants";
 import useAppDialog from "@/hooks/useAppDialog";
 import useDatabaseContext from "@/hooks/useDatabaseContext";
-import useTheme from "@/hooks/useTheme";
 import useThemedStyles from "@/hooks/useThemedStyles";
 import categoryService from "@/services/categoryService";
 import investmentService from "@/services/investmentService";
@@ -71,7 +70,6 @@ const TransactionFormScreen = ({
 	navigation,
 	route,
 }: TransactionFormScreenProps): React.JSX.Element => {
-	const { colors: COLORS } = useTheme();
 	const styles = useThemedStyles(themedStyles);
 	const transactionId = route.params?.transactionId;
 	const cloneFromTransactionId = route.params?.cloneFromTransactionId;
@@ -229,45 +227,41 @@ const TransactionFormScreen = ({
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerRight: () => (
-				<View style={styles.headerActions}>
-					<Switch
-						accessibilityLabel={
-							MESSAGES.TRANSACTION_FORM.APPLICABLE
-						}
-						value={isApplicable}
-						onValueChange={setIsApplicable}
-						disabled={isSaving}
-						trackColor={{
-							false: COLORS.borderStrong,
-							true: COLORS.primaryMuted,
-						}}
-						thumbColor={
-							isApplicable ? COLORS.primary : COLORS.textMuted
-						}
-					/>
-					<HeaderIconButton
-						icon="add"
-						isDisabled={isSaving}
-						accessibilityLabel={MESSAGES.TRANSACTION_FORM.ADD_ITEM}
-						onPress={() => {
-							const item = createItemDraft();
-							setItems((current) => [...current, item]);
-							setTimeout(() => {
-								const scroller = itemsScroller.current;
-								if (
-									typeof scroller?.scrollToEnd === "function"
-								) {
-									scroller.scrollToEnd({
-										animated: true,
-									});
-								}
-							}, 0);
-						}}
-					/>
-				</View>
+				<HeaderMenu
+					items={[
+						{
+							icon: "checkbox-outline",
+							isActive: isApplicable,
+							isDisabled: isSaving,
+							label: MESSAGES.TRANSACTION_FORM.APPLICABLE,
+							onPress: () =>
+								setIsApplicable((current) => !current),
+						},
+						{
+							icon: "add",
+							isDisabled: isSaving,
+							label: MESSAGES.TRANSACTION_FORM.ADD_ITEM,
+							onPress: () => {
+								const item = createItemDraft();
+								setItems((current) => [...current, item]);
+								setTimeout(() => {
+									const scroller = itemsScroller.current;
+									if (
+										typeof scroller?.scrollToEnd ===
+										"function"
+									) {
+										scroller.scrollToEnd({
+											animated: true,
+										});
+									}
+								}, 0);
+							},
+						},
+					]}
+				/>
 			),
 		});
-	}, [isApplicable, isSaving, navigation, styles, COLORS]);
+	}, [isApplicable, isSaving, navigation]);
 	let itemTotal: string | null;
 	try {
 		itemTotal = sumMoney(items.map((item) => normalizeMoney(item.amount)));
@@ -854,11 +848,6 @@ const { ALIGN, BORDER, FLEX, FONT_SIZE, FONT_WEIGHT, RADIUS, SIZES, SPACING } =
 
 const themedStyles = createThemedStyles((COLORS) =>
 	StyleSheet.create({
-		headerActions: {
-			flexDirection: FLEX.ROW,
-			alignItems: ALIGN.CENTER,
-			gap: SPACING.S8,
-		},
 		pinned: {
 			backgroundColor: COLORS.background,
 			paddingHorizontal: SPACING.S16,

@@ -506,10 +506,12 @@ describe("SectorsScreen", () => {
 		)[0];
 		searchBar.props.onChangeText("tran");
 
-		const headerButton =
-			navigation.setOptions.mock.lastCall?.[0].headerRight();
-		expect(headerButton.props.icon).toBe("close-outline");
-		headerButton.props.onPress();
+		const menuItem = (
+			navigation.setOptions.mock.lastCall?.[0].headerRight().props
+				.items ?? []
+		).find((item: any) => item.label === "Close search");
+		expect(menuItem?.icon).toBe("close-outline");
+		menuItem?.onPress();
 		expect(harness.setters.get(3)).toHaveBeenCalled();
 		const toggleSearch = harness.setters.get(3)?.mock.calls[0]?.[0] as (
 			visible: boolean,
@@ -545,9 +547,11 @@ describe("SectorsScreen", () => {
 		expect(
 			findByPredicate(tree, (node) => node?.type === Notice),
 		).toHaveLength(1);
-		const headerButton =
-			navigation.setOptions.mock.lastCall?.[0].headerRight();
-		expect(headerButton.props.icon).toBe("search-outline");
+		const menuItem = (
+			navigation.setOptions.mock.lastCall?.[0].headerRight().props
+				.items ?? []
+		).find((item: any) => item.label === "Search");
+		expect(menuItem?.icon).toBe("search-outline");
 	});
 });
 

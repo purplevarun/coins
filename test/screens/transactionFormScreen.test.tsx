@@ -5,6 +5,7 @@ import ModalTextField from "@/components/ModalTextField";
 import ScreenContainer from "@/components/ScreenContainer";
 import SelectField from "@/components/SelectField";
 import TransactionItemRow from "@/components/TransactionItemRow";
+import type HeaderMenuProps from "@/types/HeaderMenuProps";
 import type TransactionItemDraft from "@/types/TransactionItemDraft";
 import type TransactionFormHarness from "@test/types/TransactionFormHarness";
 import { isValidElement, type ComponentProps, type ReactElement } from "react";
@@ -63,6 +64,10 @@ vi.mock("@/components/DateField", () => ({
 }));
 vi.mock("@/components/GlassCard", () => ({
 	default: (props: any) => ({ type: "GlassCard", props }),
+}));
+
+vi.mock("@expo/vector-icons/Ionicons", () => ({
+	default: (props: any) => ({ type: "Ionicons", props }),
 }));
 
 vi.mock("@/components/HeaderIconButton", () => ({
@@ -223,21 +228,16 @@ const createFormHarness = (
 		renderHeader: () => {
 			const content =
 				navigation.setOptions.mock.lastCall?.[0].headerRight() as
-					ReactElement | undefined;
-			return content
-				? (findByPredicate(
-						content,
-						(node) => node?.type === HeaderIconButton,
-					)[0] ?? null)
-				: null;
+					ReactElement<HeaderMenuProps> | undefined;
+			const items = content?.props.items ?? [];
+			return items.find((item) => item.label === "Add item") ?? null;
 		},
 		renderHeaderSwitch: () => {
 			const content =
 				navigation.setOptions.mock.lastCall?.[0].headerRight() as
-					ReactElement | undefined;
-			return content
-				? findByPredicate(content, (node) => node?.type === "Switch")[0]
-				: undefined;
+					ReactElement<HeaderMenuProps> | undefined;
+			const items = content?.props.items ?? [];
+			return items.find((item) => item.label === "Applicable") ?? null;
 		},
 		render: () => {
 			stateIndex = 0;
@@ -273,9 +273,9 @@ describe("TransactionFormScreen", () => {
 			);
 			let tree = harness.render();
 			const toggle = harness.renderHeaderSwitch();
-			expect(toggle?.props.accessibilityLabel).toBe("Applicable");
-			expect(toggle?.props.value).toBe(isApplicable);
-			toggle?.props.onValueChange(!isApplicable);
+			expect(toggle?.label).toBe("Applicable");
+			expect(toggle?.isActive).toBe(isApplicable);
+			toggle?.onPress();
 			tree = harness.render();
 			formElements<ComponentProps<typeof AppButton>>(tree, AppButton)
 				.find((button) => button.props.label === "Save transaction")
@@ -290,7 +290,7 @@ describe("TransactionFormScreen", () => {
 			);
 			harness.values.set(11, true);
 			harness.render();
-			expect(harness.renderHeaderSwitch()?.props.disabled).toBe(true);
+			expect(harness.renderHeaderSwitch()?.isDisabled).toBe(true);
 		},
 	);
 
@@ -732,9 +732,7 @@ describe("TransactionFormScreen", () => {
 						field.props.isSearchable === false,
 				),
 			).toHaveLength(2);
-			expect(harness.renderHeader()?.props.accessibilityLabel).toBe(
-				"Add item",
-			);
+			expect(harness.renderHeader()?.label).toBe("Add item");
 		},
 	);
 
@@ -813,7 +811,7 @@ describe("TransactionFormScreen", () => {
 				(node) => node?.props?.children === "Item 1",
 			),
 		).toHaveLength(0);
-		harness.renderHeader()?.props.onPress();
+		harness.renderHeader()?.onPress();
 		const expanded = harness.render();
 		const rows = formElements<ComponentProps<typeof TransactionItemRow>>(
 			expanded,
@@ -822,10 +820,9 @@ describe("TransactionFormScreen", () => {
 		expect(rows).toHaveLength(2);
 		expect(rows[0]?.props).toMatchObject({ position: 0, count: 2 });
 		const addAction = harness.renderHeader();
-		expect(addAction?.type).toBe(HeaderIconButton);
-		expect(addAction?.props).toMatchObject({
+		expect(addAction).toMatchObject({
 			icon: "add",
-			accessibilityLabel: "Add item",
+			label: "Add item",
 		});
 		expect(
 			formElements<ComponentProps<typeof HeaderIconButton>>(
@@ -835,7 +832,7 @@ describe("TransactionFormScreen", () => {
 		).toBe(false);
 		harness.values.set(11, true);
 		harness.render();
-		expect(harness.renderHeader()?.props.isDisabled).toBe(true);
+		expect(harness.renderHeader()?.isDisabled).toBe(true);
 	});
 
 	it("measures the items carousel width on layout", () => {
@@ -907,7 +904,7 @@ describe("TransactionFormScreen", () => {
 				current: boolean;
 			});
 		harness.render();
-		harness.renderHeader()?.props.onPress();
+		harness.renderHeader()?.onPress();
 		await new Promise((resolve) => setTimeout(resolve, 10));
 		expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
 	});
@@ -929,7 +926,7 @@ describe("TransactionFormScreen", () => {
 			tree,
 			TransactionItemRow,
 		)[0]?.props.onEntityChange("food");
-		harness.renderHeader()?.props.onPress();
+		harness.renderHeader()?.onPress();
 		tree = harness.render();
 		const itemRows = formElements<
 			ComponentProps<typeof TransactionItemRow>
@@ -1006,9 +1003,7 @@ describe("TransactionFormScreen", () => {
 			{ amount: "0.2", categoryId: "", destinationSourceId: "" },
 		]);
 		const incomeTree = harness.render();
-		expect(harness.renderHeader()?.props.accessibilityLabel).toBe(
-			"Add item",
-		);
+		expect(harness.renderHeader()?.label).toBe("Add item");
 		formElements<ComponentProps<typeof SelectField>>(
 			incomeTree,
 			SelectField,

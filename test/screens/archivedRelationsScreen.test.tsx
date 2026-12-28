@@ -344,11 +344,11 @@ describe("ArchivedRelationsScreen", () => {
 
 		for (const [effect] of reactMocks.useLayoutEffect.mock.calls) effect();
 		const options = navigation.setOptions.mock.calls[0]?.[0];
-		const headerButton = options.headerRight();
-		expect(headerButton.props.icon).toBe("search-outline");
-		expect(headerButton.props.isActive).toBe(false);
-		expect(headerButton.props.accessibilityLabel).toBe("Search");
-		headerButton.props.onPress();
+		const menuItems = options.headerRight().props.items;
+		expect(menuItems[0].icon).toBe("search-outline");
+		expect(menuItems[0].isActive).toBe(false);
+		expect(menuItems[0].label).toBe("Search");
+		menuItems[0].onPress();
 		expect(setSearchVisible.mock.calls[0]?.[0](false)).toBe(true);
 		expect(setSearchQuery).toHaveBeenCalledWith("");
 		expect(setSearchDebounced).toHaveBeenCalledWith("");
@@ -382,11 +382,11 @@ describe("ArchivedRelationsScreen", () => {
 
 		for (const [effect] of reactMocks.useLayoutEffect.mock.calls) effect();
 		const options = navigation.setOptions.mock.calls[0]?.[0];
-		const headerButton = options.headerRight();
-		expect(headerButton.props.icon).toBe("close-outline");
-		expect(headerButton.props.isActive).toBe(true);
-		expect(headerButton.props.accessibilityLabel).toBe("Close search");
-		headerButton.props.onPress();
+		const menuItems = options.headerRight().props.items;
+		expect(menuItems[0].icon).toBe("close-outline");
+		expect(menuItems[0].isActive).toBe(true);
+		expect(menuItems[0].label).toBe("Close search");
+		menuItems[0].onPress();
 		expect(typeof setSearchVisible.mock.calls[0]?.[0]).toBe("function");
 		expect(setSearchVisible.mock.calls[0]?.[0](true)).toBe(false);
 		expect(setSearchQuery).toHaveBeenCalledWith("");

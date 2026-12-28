@@ -1,9 +1,9 @@
 import AppButton from "@/components/AppButton";
 import CustomText from "@/components/CustomText";
 import FloatingAddButton from "@/components/FloatingAddButton";
-import HeaderIconButton from "@/components/HeaderIconButton";
 import ScreenList from "@/components/ScreenList";
 import type AppButtonProps from "@/types/AppButtonProps";
+import type HeaderMenuProps from "@/types/HeaderMenuProps";
 import type ScreenListProps from "@/types/ScreenListProps";
 import type Transaction from "@/types/Transaction";
 import type Page from "@/types/TransactionPage";
@@ -338,7 +338,8 @@ describe("TransactionsScreen", () => {
 			const states = new Map<number, unknown>([[6, anchor]]);
 			if (mode) states.set(7, mode);
 			const effects: EffectCallback[] = [];
-			const setOptions = vi.fn<(options: HeaderOptions) => void>();
+			const setOptions =
+				vi.fn<(options: HeaderOptions<HeaderMenuProps>) => void>();
 			let stateIndex = 0;
 			let cleanup: (() => void) | undefined;
 			reactMocks.useRef.mockReturnValue({
@@ -389,11 +390,10 @@ describe("TransactionsScreen", () => {
 				unmount: () => {
 					cleanup?.();
 				},
-				headerButtons: () =>
-					elements<ComponentProps<typeof HeaderIconButton>>(
-						setOptions.mock.calls.at(-1)?.[0].headerRight(),
-						HeaderIconButton,
-					),
+				headerButtons: () => [
+					...(setOptions.mock.calls.at(-1)?.[0].headerRight().props
+						.items ?? []),
+				],
 				setState: (index, value) => {
 					states.set(index, value);
 				},
@@ -425,7 +425,7 @@ describe("TransactionsScreen", () => {
 			const harness = createHarness();
 			const initial = harness.render();
 			expect(listProps(initial).ListEmptyComponent).toBeNull();
-			expect(harness.headerButtons()[0]?.props.accessibilityLabel).toBe(
+			expect(harness.headerButtons()[0]?.label).toBe(
 				"Switch to day view",
 			);
 			expect(
@@ -668,7 +668,7 @@ describe("TransactionsScreen", () => {
 			footerButton(harness.render()).onPress();
 			await flush();
 			const scroll = harness.render();
-			harness.headerButtons()[0]?.props.onPress();
+			harness.headerButtons()[0]?.onPress();
 			const day = harness.render();
 			expect(elements(day, ScreenList)[0]?.key).not.toBe(
 				elements(scroll, ScreenList)[0]?.key,
@@ -685,7 +685,7 @@ describe("TransactionsScreen", () => {
 					end: dayRange.end,
 				},
 			);
-			harness.headerButtons()[0]?.props.onPress();
+			harness.headerButtons()[0]?.onPress();
 			harness.render();
 			harness.reload();
 			await flush();
@@ -745,7 +745,7 @@ describe("TransactionsScreen", () => {
 				const harness = createHarness();
 				harness.render();
 				harness.reload();
-				harness.headerButtons()[0]?.props.onPress();
+				harness.headerButtons()[0]?.onPress();
 				harness.render();
 				harness.reload();
 				if (settlement === "resolve")
@@ -822,7 +822,7 @@ describe("TransactionsScreen", () => {
 				harness.render();
 				harness.reload();
 				await flush();
-				harness.headerButtons()[0]?.props.onPress();
+				harness.headerButtons()[0]?.onPress();
 				harness.render();
 				harness.reload();
 				await flush();
@@ -915,13 +915,10 @@ describe("TransactionsScreen", () => {
 		expect(setOptions).toHaveBeenCalled();
 
 		const headerRight = setOptions.mock.calls[0]?.[0].headerRight;
-		const [headerButton] = findByPredicate(
-			headerRight(),
-			(node: unknown) =>
-				isValidElement<ComponentProps<typeof HeaderIconButton>>(node) &&
-				node.props.accessibilityLabel === "Search",
-		) as ReactElement<ComponentProps<typeof HeaderIconButton>>[];
-		headerButton?.props.onPress();
+		const headerButton = (headerRight().props.items ?? []).find(
+			(item: any) => item.label === "Search",
+		);
+		headerButton?.onPress();
 
 		const screenList = findByPredicate(
 			tree,
@@ -1050,13 +1047,10 @@ describe("TransactionsScreen", () => {
 		await flush();
 
 		const headerRight = setOptions.mock.calls[0]?.[0]?.headerRight;
-		const [headerButton] = findByPredicate(
-			headerRight?.(),
-			(node: unknown) =>
-				isValidElement<ComponentProps<typeof HeaderIconButton>>(node) &&
-				node.props.accessibilityLabel === "Search",
-		) as ReactElement<ComponentProps<typeof HeaderIconButton>>[];
-		headerButton?.props.onPress();
+		const headerButton = (headerRight?.().props.items ?? []).find(
+			(item: any) => item.label === "Search",
+		);
+		headerButton?.onPress();
 
 		const updater = setSearchVisible.mock.calls[0]?.[0] as (
 			current: boolean,
@@ -1074,7 +1068,8 @@ describe("TransactionsScreen", () => {
 						update: (current: "DAY" | "SCROLL") => "DAY" | "SCROLL",
 					) => void
 				>();
-			const setOptions = vi.fn<(options: HeaderOptions) => void>();
+			const setOptions =
+				vi.fn<(options: HeaderOptions<HeaderMenuProps>) => void>();
 			const navigation = { navigate: vi.fn(), setOptions };
 			let stateCall = 0;
 			reactMocks.useState.mockImplementation((initial: unknown) => {
@@ -1094,20 +1089,22 @@ describe("TransactionsScreen", () => {
 			} as unknown as TransactionsScreenProps);
 			await flush();
 			const header = setOptions.mock.calls[0]?.[0].headerRight();
-			const [toggle, search] = findByPredicate(
-				header,
-				(node: unknown) =>
-					isValidElement(node) && node.type === HeaderIconButton,
-			) as ReactElement<ComponentProps<typeof HeaderIconButton>>[];
-			expect(toggle?.props.accessibilityLabel).toBe(
+			const menuItems = (header?.props.items ?? []) as readonly any[];
+			const toggle = menuItems.find((item) =>
+				["Switch to scroll view", "Switch to day view"].includes(
+					item.label,
+				),
+			);
+			const search = menuItems.find((item) => item.label === "Search");
+			expect(toggle?.label).toBe(
 				mode === "DAY" ? "Switch to scroll view" : "Switch to day view",
 			);
-			expect(toggle?.props.icon).toBe(
+			expect(toggle?.icon).toBe(
 				mode === "DAY" ? "list-outline" : "calendar-outline",
 			);
-			expect(toggle?.props.isActive).toBe(mode === "SCROLL");
-			expect(search?.props.accessibilityLabel).toBe("Search");
-			toggle?.props.onPress();
+			expect(toggle?.isActive).toBe(mode === "SCROLL");
+			expect(search?.label).toBe("Search");
+			toggle?.onPress();
 			expect(setMode.mock.calls[0]?.[0](mode)).toBe(
 				mode === "DAY" ? "SCROLL" : "DAY",
 			);
@@ -1427,13 +1424,12 @@ describe("TransactionsScreen", () => {
 		const headerRight = setOptions.mock.calls[0]?.[0].headerRight;
 		const header = headerRight();
 		expect(
-			findByPredicate(
-				header,
-				(node) =>
-					node?.props?.accessibilityLabel === "Close search" &&
-					node?.props?.icon === "close-outline",
+			(header.props.items ?? []).find(
+				(item: any) =>
+					item.label === "Close search" &&
+					item.icon === "close-outline",
 			),
-		).not.toHaveLength(0);
+		).toBeDefined();
 
 		const screenList = findByPredicate(
 			tree,

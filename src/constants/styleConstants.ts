@@ -144,6 +144,7 @@ const SIZES = {
 	S8: 8,
 	S420: 420,
 	S9: 9,
+	S240: 240,
 	SHEET: "85%",
 	TILE: "48.5%",
 } as const;

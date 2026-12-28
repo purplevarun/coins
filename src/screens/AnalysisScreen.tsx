@@ -16,7 +16,7 @@ import DateField from "@/components/DateField";
 import DonutChart from "@/components/DonutChart";
 import EmptyState from "@/components/EmptyState";
 import GlassCard from "@/components/GlassCard";
-import HeaderIconButton from "@/components/HeaderIconButton";
+import HeaderMenu from "@/components/HeaderMenu";
 import Notice from "@/components/Notice";
 import ScreenContainer from "@/components/ScreenContainer";
 import SectionHeading from "@/components/SectionHeading";
@@ -347,44 +347,42 @@ const AnalysisScreen = ({
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerRight: () => (
-				<View style={styles.headerActions}>
-					<HeaderIconButton
-						accessibilityLabel={
-							breakdown === "SECTORS"
-								? MESSAGES.ANALYSIS.SHOW_CATEGORY_BREAKDOWN
-								: MESSAGES.ANALYSIS.SHOW_SECTOR_BREAKDOWN
-						}
-						icon="grid-outline"
-						isActive={breakdown === "SECTORS"}
-						onPress={() =>
-							setBreakdown((current) =>
-								current === "SECTORS"
-									? "CATEGORIES"
-									: "SECTORS",
-							)
-						}
-					/>
-					<HeaderIconButton
-						accessibilityLabel={MESSAGES.ANALYSIS.CUSTOM_PERIOD}
-						icon="time-outline"
-						isActive={period === "CUSTOM"}
-						onPress={() => {
-							if (period === "CUSTOM") {
-								setPeriod(lastPeriod);
-							} else {
-								setLastPeriod(period);
-								setPeriod("CUSTOM");
-							}
-						}}
-					/>
-					<HeaderIconButton
-						accessibilityLabel={
-							MESSAGES.ANALYSIS.MANAGE_EXCHANGE_RATES
-						}
-						icon="swap-horizontal-outline"
-						onPress={() => navigation.navigate("ExchangeRates")}
-					/>
-				</View>
+				<HeaderMenu
+					items={[
+						{
+							icon: "grid-outline",
+							isActive: breakdown === "SECTORS",
+							label:
+								breakdown === "SECTORS"
+									? MESSAGES.ANALYSIS.SHOW_CATEGORY_BREAKDOWN
+									: MESSAGES.ANALYSIS.SHOW_SECTOR_BREAKDOWN,
+							onPress: () =>
+								setBreakdown((current) =>
+									current === "SECTORS"
+										? "CATEGORIES"
+										: "SECTORS",
+								),
+						},
+						{
+							icon: "time-outline",
+							isActive: period === "CUSTOM",
+							label: MESSAGES.ANALYSIS.CUSTOM_PERIOD,
+							onPress: () => {
+								if (period === "CUSTOM") {
+									setPeriod(lastPeriod);
+								} else {
+									setLastPeriod(period);
+									setPeriod("CUSTOM");
+								}
+							},
+						},
+						{
+							icon: "swap-horizontal-outline",
+							label: MESSAGES.ANALYSIS.MANAGE_EXCHANGE_RATES,
+							onPress: () => navigation.navigate("ExchangeRates"),
+						},
+					]}
+				/>
 			),
 		});
 	}, [breakdown, lastPeriod, navigation, period, styles]);
@@ -706,11 +704,6 @@ const {
 
 const themedStyles = createThemedStyles((COLORS) =>
 	StyleSheet.create({
-		headerActions: {
-			flexDirection: FLEX.ROW,
-			alignItems: ALIGN.CENTER,
-			gap: SPACING.S8,
-		},
 		periodRow: {
 			flexDirection: FLEX.ROW,
 			alignItems: ALIGN.CENTER,

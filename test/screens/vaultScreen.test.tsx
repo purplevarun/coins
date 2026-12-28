@@ -691,12 +691,11 @@ describe("VaultScreen", () => {
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
 		const headerRight = navigation.setOptions.mock.calls.at(-1)?.[0]
 			?.headerRight as () => any;
-		const button = findByPredicate(
-			headerRight(),
-			(node) => node?.props?.icon === "close-outline",
-		)[0] as { props: Record<string, any> };
-		expect(button.props.isActive).toBe(true);
-		button.props.onPress();
+		const item = (headerRight().props.items ?? []).find(
+			(entry: any) => entry.icon === "close-outline",
+		);
+		expect(item.isActive).toBe(true);
+		item.onPress();
 
 		const updater = setSearchVisible.mock.calls[0]?.[0] as (
 			current: boolean,
@@ -717,13 +716,12 @@ describe("VaultScreen", () => {
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
 		const headerRight = navigation.setOptions.mock.calls.at(-1)?.[0]
 			?.headerRight as () => any;
-		const button = findByPredicate(
-			headerRight(),
-			(node) => node?.props?.accessibilityLabel === "Search",
-		)[0] as { props: Record<string, any> };
-		expect(button.props.icon).toBe("search-outline");
-		expect(button.props.isActive).toBe(false);
-		button.props.onPress();
+		const item = (headerRight().props.items ?? []).find(
+			(entry: any) => entry.label === "Search",
+		);
+		expect(item.icon).toBe("search-outline");
+		expect(item.isActive).toBe(false);
+		item.onPress();
 	});
 
 	it("covers the search debounce timer and its cleanup", () => {
@@ -965,17 +963,14 @@ describe("VaultScreen", () => {
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
 		const headerRight = navigation.setOptions.mock.calls.at(-1)?.[0]
 			?.headerRight as () => any;
-		const headerChildren = (
-			headerRight().props.children as readonly unknown[]
-		).filter(Boolean);
-		expect(headerChildren).toHaveLength(2);
-		const revealButton = findByPredicate(
-			headerRight(),
-			(node) => node?.props?.accessibilityLabel === "Show card details",
-		)[0] as { props: Record<string, any> };
-		expect(revealButton.props.icon).toBe("eye-outline");
-		expect(revealButton.props.isActive).toBe(false);
-		revealButton.props.onPress();
+		const menuItems = (headerRight().props.items ?? []) as readonly any[];
+		expect(menuItems).toHaveLength(2);
+		const revealItem = menuItems.find(
+			(entry) => entry.label === "Show card details",
+		);
+		expect(revealItem.icon).toBe("eye-outline");
+		expect(revealItem.isActive).toBe(false);
+		revealItem.onPress();
 		const allUpdater = setAllRevealed.mock.calls.at(-1)?.[0] as (
 			current: boolean,
 		) => boolean;
@@ -1064,15 +1059,11 @@ describe("VaultScreen", () => {
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
 		const headerRight = navigation.setOptions.mock.calls.at(-1)?.[0]
 			?.headerRight as () => any;
-		const headerChildren = (
-			headerRight().props.children as readonly unknown[]
-		).filter(Boolean) as { props: Record<string, any> }[];
-		expect(headerChildren).toHaveLength(2);
-		expect(headerChildren[0]?.props.accessibilityLabel).toBe(
-			"Hide card details",
-		);
-		expect(headerChildren[0]?.props.icon).toBe("eye-off-outline");
-		expect(headerChildren[1]?.props.accessibilityLabel).toBe("Search");
+		const menuItems = (headerRight().props.items ?? []) as readonly any[];
+		expect(menuItems).toHaveLength(2);
+		expect(menuItems[0]?.label).toBe("Hide card details");
+		expect(menuItems[0]?.icon).toBe("eye-off-outline");
+		expect(menuItems[1]?.label).toBe("Search");
 
 		const list = findByPredicate(
 			cardTree,
@@ -1177,12 +1168,11 @@ describe("VaultScreen", () => {
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
 		const headerRight = navigation.setOptions.mock.calls.at(-1)?.[0]
 			?.headerRight as () => any;
-		const hideButton = findByPredicate(
-			headerRight(),
-			(node) => node?.props?.accessibilityLabel === "Hide card details",
-		)[0] as { props: Record<string, any> };
-		expect(hideButton.props.icon).toBe("eye-off-outline");
-		expect(hideButton.props.isActive).toBe(true);
+		const hideItem = (headerRight().props.items ?? []).find(
+			(entry: any) => entry.label === "Hide card details",
+		);
+		expect(hideItem.icon).toBe("eye-off-outline");
+		expect(hideItem.isActive).toBe(true);
 
 		const passwordTree = VaultScreen({
 			navigation,

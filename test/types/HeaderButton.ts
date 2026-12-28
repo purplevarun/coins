@@ -1,6 +1,5 @@
-import type HeaderIconButtonProps from "@/types/HeaderIconButtonProps";
-import type { ReactElement } from "react";
+import type HeaderMenuItem from "@/types/HeaderMenuItem";
 
-type HeaderButton = ReactElement<HeaderIconButtonProps>;
+type HeaderButton = HeaderMenuItem;
 
 export type { HeaderButton as default };

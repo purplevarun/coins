@@ -3,7 +3,7 @@ import type AppDialogConfirmOptions from "@/types/AppDialogConfirmOptions";
 import type Category from "@/types/Category";
 import type EmptyStateProps from "@/types/EmptyStateProps";
 import type GlassCardProps from "@/types/GlassCardProps";
-import type HeaderIconButtonProps from "@/types/HeaderIconButtonProps";
+import type HeaderMenuProps from "@/types/HeaderMenuProps";
 import type Investment from "@/types/Investment";
 import type InvestmentListItem from "@/types/InvestmentListItem";
 import type NoticeProps from "@/types/NoticeProps";
@@ -593,11 +593,11 @@ describe("list screens", () => {
 			for (const [effect] of reactMocks.useLayoutEffect.mock.calls)
 				effect();
 			const options = navigation.setOptions.mock
-				.calls[0]?.[0] as HeaderOptions<HeaderIconButtonProps>;
-			findElement<HeaderIconButtonProps>(
-				options.headerRight(),
-				(props) => props.accessibilityLabel === "Delete",
-			).props.onPress();
+				.calls[0]?.[0] as HeaderOptions<HeaderMenuProps>;
+			const DeleteItem = options
+				.headerRight()
+				.props.items.find((item) => item.label === "Delete");
+			DeleteItem?.onPress();
 			const confirmation = hookMocks.confirm.mock
 				.calls[0]?.[0] as AppDialogConfirmOptions;
 			confirmation.onConfirm();
@@ -632,11 +632,11 @@ describe("list screens", () => {
 			for (const [effect] of reactMocks.useLayoutEffect.mock.calls)
 				effect();
 			const options = navigation.setOptions.mock
-				.calls[0]?.[0] as HeaderOptions<HeaderIconButtonProps>;
-			findElement<HeaderIconButtonProps>(
-				options.headerRight(),
-				(props) => props.accessibilityLabel === "Edit",
-			).props.onPress();
+				.calls[0]?.[0] as HeaderOptions<HeaderMenuProps>;
+			const EditItem = options
+				.headerRight()
+				.props.items.find((item) => item.label === "Edit");
+			EditItem?.onPress();
 			expect(navigation.navigate).toHaveBeenCalledWith(screen, {
 				entityId: "relation",
 				entityName: "Selected",
@@ -806,11 +806,11 @@ describe("list screens", () => {
 		} as unknown as ComponentProps<typeof RelationDetailsScreen>);
 		for (const [effect] of reactMocks.useLayoutEffect.mock.calls) effect();
 		const options = navigation.setOptions.mock
-			.calls[0]?.[0] as HeaderOptions<HeaderIconButtonProps>;
-		findElement<HeaderIconButtonProps>(
-			options.headerRight(),
-			(props) => props.accessibilityLabel === "Delete",
-		).props.onPress();
+			.calls[0]?.[0] as HeaderOptions<HeaderMenuProps>;
+		const DeleteItem = options
+			.headerRight()
+			.props.items.find((item) => item.label === "Delete");
+		DeleteItem?.onPress();
 		expect(serviceMocks.deleteTripType).not.toHaveBeenCalled();
 		const confirmation = hookMocks.confirm.mock
 			.calls[0]?.[0] as AppDialogConfirmOptions;
@@ -1550,7 +1550,10 @@ describe("list screens", () => {
 				);
 				const navigation = {
 					navigate: vi.fn(),
-					setOptions: vi.fn<(options: HeaderOptions) => void>(),
+					setOptions:
+						vi.fn<
+							(options: HeaderOptions<HeaderMenuProps>) => void
+						>(),
 				};
 				const tree = (Screen as (props: unknown) => ReactElement)({
 					navigation,
@@ -1614,10 +1617,10 @@ describe("list screens", () => {
 				expect(hookMocks.refreshData).not.toHaveBeenCalled();
 				const header =
 					navigation.setOptions.mock.calls[0]?.[0].headerRight();
-				findElement<HeaderIconButtonProps>(
-					header,
-					(props) => props.accessibilityLabel === "Close search",
-				).props.onPress();
+				const ClosesearchItem = (header?.props.items ?? []).find(
+					(item) => item.label === "Close search",
+				);
+				ClosesearchItem?.onPress();
 				const update = setters.get(searchIndex)?.mock.calls[0]?.[0] as (
 					current: boolean,
 				) => boolean;
@@ -1773,7 +1776,10 @@ describe("list screens", () => {
 				});
 				const navigation = {
 					navigate: vi.fn(),
-					setOptions: vi.fn<(options: HeaderOptions) => void>(),
+					setOptions:
+						vi.fn<
+							(options: HeaderOptions<HeaderMenuProps>) => void
+						>(),
 				};
 				const tree = renderCategories(navigation);
 				await flush();
@@ -1795,10 +1801,10 @@ describe("list screens", () => {
 				).toBeDefined();
 				const header =
 					navigation.setOptions.mock.calls[0]?.[0].headerRight();
-				findElement<HeaderIconButtonProps>(
-					header,
-					(props) => props.accessibilityLabel === "Close search",
-				).props.onPress();
+				const ClosesearchItem = (header?.props.items ?? []).find(
+					(item) => item.label === "Close search",
+				);
+				ClosesearchItem?.onPress();
 				const update = setters.get(7)?.mock.calls[0]?.[0] as (
 					current: boolean,
 				) => boolean;
@@ -1919,7 +1925,8 @@ describe("list screens", () => {
 		async ({ Screen, currencyStateIndex }) => {
 			const navigation = {
 				navigate: vi.fn(),
-				setOptions: vi.fn<(options: HeaderOptions) => void>(),
+				setOptions:
+					vi.fn<(options: HeaderOptions<HeaderMenuProps>) => void>(),
 			};
 			const setNativeCurrency = vi.fn();
 			let stateCall = 0;
@@ -1956,12 +1963,11 @@ describe("list screens", () => {
 			);
 			const header =
 				navigation.setOptions.mock.calls[0]?.[0].headerRight();
-			const searchButton = findElement<HeaderIconButtonProps>(
-				header,
-				(props) => props.accessibilityLabel === "Search",
+			const searchItem = (header?.props.items ?? []).find(
+				(item) => item.label === "Search",
 			);
-			expect(searchButton.props.icon).toBe("search-outline");
-			searchButton.props.onPress();
+			expect(searchItem?.icon).toBe("search-outline");
+			searchItem?.onPress();
 			expect(
 				serviceMocks.updateNativeCurrencyDisplay,
 			).not.toHaveBeenCalled();
@@ -1971,7 +1977,8 @@ describe("list screens", () => {
 	it("merges categories from the Categories header branch action", async () => {
 		const navigation = {
 			navigate: vi.fn(),
-			setOptions: vi.fn<(options: HeaderOptions) => void>(),
+			setOptions:
+				vi.fn<(options: HeaderOptions<HeaderMenuProps>) => void>(),
 		};
 		const setIsMergeOpen = vi.fn();
 		let call = 0;
@@ -1987,12 +1994,11 @@ describe("list screens", () => {
 		await flush();
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
 		const header = navigation.setOptions.mock.calls[0]?.[0].headerRight();
-		const mergeButton = findElement<HeaderIconButtonProps>(
-			header,
-			(props) => props.accessibilityLabel === "Merge categories",
+		const mergeItem = (header?.props.items ?? []).find(
+			(item) => item.label === "Merge categories",
 		);
-		expect(mergeButton.props.icon).toBe("git-merge-outline");
-		mergeButton.props.onPress();
+		expect(mergeItem?.icon).toBe("git-merge-outline");
+		mergeItem?.onPress();
 		expect(setIsMergeOpen).toHaveBeenCalledWith(true);
 		const popup = findElement<{
 			isVisible: boolean;
@@ -2015,7 +2021,8 @@ describe("list screens", () => {
 	it("opens Budgets from the Categories header", async () => {
 		const navigation = {
 			navigate: vi.fn(),
-			setOptions: vi.fn<(options: HeaderOptions) => void>(),
+			setOptions:
+				vi.fn<(options: HeaderOptions<HeaderMenuProps>) => void>(),
 		};
 		const renderScreen = CategoriesScreen as (
 			props: unknown,
@@ -2024,33 +2031,32 @@ describe("list screens", () => {
 		await flush();
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
 		const header = navigation.setOptions.mock.calls[0]?.[0].headerRight();
-		const budgetsButton = findElement<HeaderIconButtonProps>(
-			header,
-			(props) => props.accessibilityLabel === "Budgets",
+		const budgetsItem = (header?.props.items ?? []).find(
+			(item) => item.label === "Budgets",
 		);
 
-		expect(budgetsButton.props.icon).toBe("speedometer-outline");
-		budgetsButton.props.onPress();
+		expect(budgetsItem?.icon).toBe("speedometer-outline");
+		budgetsItem?.onPress();
 		expect(navigation.navigate).toHaveBeenCalledWith("Budgets");
 	});
 
 	it("opens Archived relations from the Sources header", async () => {
 		const navigation = {
 			navigate: vi.fn(),
-			setOptions: vi.fn<(options: HeaderOptions) => void>(),
+			setOptions:
+				vi.fn<(options: HeaderOptions<HeaderMenuProps>) => void>(),
 		};
 		const renderScreen = SourcesScreen as (props: unknown) => ReactElement;
 		renderScreen({ navigation, route: {} });
 		await flush();
 		reactMocks.useLayoutEffect.mock.calls.forEach(([effect]) => effect());
 		const header = navigation.setOptions.mock.calls[0]?.[0].headerRight();
-		const archivedButton = findElement<HeaderIconButtonProps>(
-			header,
-			(props) => props.accessibilityLabel === "Archived relations",
+		const archivedItem = (header?.props.items ?? []).find(
+			(item) => item.label === "Archived relations",
 		);
 
-		expect(archivedButton.props.icon).toBe("archive-outline");
-		archivedButton.props.onPress();
+		expect(archivedItem?.icon).toBe("archive-outline");
+		archivedItem?.onPress();
 		expect(navigation.navigate).toHaveBeenCalledWith("ArchivedRelations");
 	});
 
@@ -2215,7 +2221,8 @@ describe("list screens", () => {
 		});
 		const navigation = {
 			navigate: vi.fn(),
-			setOptions: vi.fn<(options: HeaderOptions) => void>(),
+			setOptions:
+				vi.fn<(options: HeaderOptions<HeaderMenuProps>) => void>(),
 			setParams: vi.fn(),
 		};
 		const renderScreen = SourcesScreen as (props: unknown) => ReactElement;

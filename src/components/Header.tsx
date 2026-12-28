@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import CustomText from "@/components/CustomText";
-import HeaderIconButton from "@/components/HeaderIconButton";
+import HeaderMenu from "@/components/HeaderMenu";
 import MarqueeText from "@/components/MarqueeText";
 import MESSAGES from "@/constants/messageConstants";
 import styleConstants from "@/constants/styleConstants";
@@ -23,18 +23,20 @@ const Header = ({
 				Purple
 				<CustomText style={styles.appNameAccent}>coins</CustomText>
 			</MarqueeText>
-			<View style={styles.headerActions}>
-				<HeaderIconButton
-					accessibilityLabel={MESSAGES.COMMON.SEARCH}
-					icon="search-outline"
-					onPress={onPressSearch}
-				/>
-				<HeaderIconButton
-					accessibilityLabel={MESSAGES.HOME.SETTINGS}
-					icon="settings-outline"
-					onPress={onPressSettings}
-				/>
-			</View>
+			<HeaderMenu
+				items={[
+					{
+						icon: "search-outline",
+						label: MESSAGES.COMMON.SEARCH,
+						onPress: onPressSearch,
+					},
+					{
+						icon: "settings-outline",
+						label: MESSAGES.HOME.SETTINGS,
+						onPress: onPressSettings,
+					},
+				]}
+			/>
 		</View>
 	);
 };
@@ -58,11 +60,6 @@ const themedStyles = createThemedStyles((COLORS) =>
 		},
 		appNameAccent: {
 			color: COLORS.primary,
-		},
-		headerActions: {
-			flexDirection: FLEX.ROW,
-			flexShrink: FLEX.NONE,
-			gap: SPACING.S8,
 		},
 	}),
 );

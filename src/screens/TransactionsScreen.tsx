@@ -14,7 +14,7 @@ import AppButton from "@/components/AppButton";
 import CustomText from "@/components/CustomText";
 import EmptyState from "@/components/EmptyState";
 import FloatingAddButton from "@/components/FloatingAddButton";
-import HeaderIconButton from "@/components/HeaderIconButton";
+import HeaderMenu from "@/components/HeaderMenu";
 import ListHeader from "@/components/ListHeader";
 import Notice from "@/components/Notice";
 import ScreenList from "@/components/ScreenList";
@@ -166,42 +166,41 @@ const TransactionsScreen = ({
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerRight: () => (
-				<View style={styles.headerActions}>
-					<HeaderIconButton
-						accessibilityLabel={
-							viewMode === "DAY"
-								? MESSAGES.TRANSACTIONS.SWITCH_TO_SCROLL_VIEW
-								: MESSAGES.TRANSACTIONS.SWITCH_TO_DAY_VIEW
-						}
-						icon={
-							viewMode === "DAY"
-								? "list-outline"
-								: "calendar-outline"
-						}
-						isActive={viewMode === "SCROLL"}
-						onPress={() => {
-							setViewMode((current) =>
-								current === "DAY" ? "SCROLL" : "DAY",
-							);
-						}}
-					/>
-					<HeaderIconButton
-						accessibilityLabel={
-							searchVisible
+				<HeaderMenu
+					items={[
+						{
+							icon:
+								viewMode === "DAY"
+									? "list-outline"
+									: "calendar-outline",
+							isActive: viewMode === "SCROLL",
+							label:
+								viewMode === "DAY"
+									? MESSAGES.TRANSACTIONS
+											.SWITCH_TO_SCROLL_VIEW
+									: MESSAGES.TRANSACTIONS.SWITCH_TO_DAY_VIEW,
+							onPress: () => {
+								setViewMode((current) =>
+									current === "DAY" ? "SCROLL" : "DAY",
+								);
+							},
+						},
+						{
+							icon: searchVisible
+								? "close-outline"
+								: "search-outline",
+							isActive: searchVisible,
+							label: searchVisible
 								? MESSAGES.COMMON.CLOSE_SEARCH
-								: MESSAGES.COMMON.SEARCH
-						}
-						icon={
-							searchVisible ? "close-outline" : "search-outline"
-						}
-						isActive={searchVisible}
-						onPress={() => {
-							setSearchVisible((v) => !v);
-							setSearchQuery("");
-							setSearchDebounced("");
-						}}
-					/>
-				</View>
+								: MESSAGES.COMMON.SEARCH,
+							onPress: () => {
+								setSearchVisible((v) => !v);
+								setSearchQuery("");
+								setSearchDebounced("");
+							},
+						},
+					]}
+				/>
 			),
 		});
 	}, [navigation, searchVisible, viewMode, styles]);
@@ -450,10 +449,6 @@ const themedStyles = createThemedStyles((COLORS) =>
 		screen: {
 			flex: FLEX.FILL,
 			backgroundColor: COLORS.background,
-		},
-		headerActions: {
-			flexDirection: FLEX.ROW,
-			gap: SPACING.S8,
 		},
 		footer: {
 			marginTop: SPACING.S16,

@@ -15,7 +15,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import EmptyState from "@/components/EmptyState";
 import FloatingAddButton from "@/components/FloatingAddButton";
 import GlassCard from "@/components/GlassCard";
-import HeaderIconButton from "@/components/HeaderIconButton";
+import HeaderMenu from "@/components/HeaderMenu";
 import ListHeader from "@/components/ListHeader";
 import Notice from "@/components/Notice";
 import ScreenList from "@/components/ScreenList";
@@ -97,19 +97,23 @@ const SectorsScreen = ({
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerRight: () => (
-				<HeaderIconButton
-					accessibilityLabel={
-						searchVisible
-							? MESSAGES.COMMON.CLOSE_SEARCH
-							: MESSAGES.COMMON.SEARCH
-					}
-					icon={searchVisible ? "close-outline" : "search-outline"}
-					isActive={searchVisible}
-					onPress={() => {
-						setSearchVisible((visible) => !visible);
-						setSearchQuery("");
-						setSearchDebounced("");
-					}}
+				<HeaderMenu
+					items={[
+						{
+							icon: searchVisible
+								? "close-outline"
+								: "search-outline",
+							isActive: searchVisible,
+							label: searchVisible
+								? MESSAGES.COMMON.CLOSE_SEARCH
+								: MESSAGES.COMMON.SEARCH,
+							onPress: () => {
+								setSearchVisible((visible) => !visible);
+								setSearchQuery("");
+								setSearchDebounced("");
+							},
+						},
+					]}
 				/>
 			),
 		});

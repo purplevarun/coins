@@ -2,7 +2,7 @@ import CustomText from "@/components/CustomText";
 import EmptyState from "@/components/EmptyState";
 import FloatingAddButton from "@/components/FloatingAddButton";
 import GlassCard from "@/components/GlassCard";
-import HeaderIconButton from "@/components/HeaderIconButton";
+import HeaderMenu from "@/components/HeaderMenu";
 import ListHeader from "@/components/ListHeader";
 import Notice from "@/components/Notice";
 import ScreenList from "@/components/ScreenList";
@@ -105,35 +105,36 @@ const RelationDetailsScreen = ({
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerRight: () => (
-				<View style={styles.headerActions}>
-					<HeaderIconButton
-						accessibilityLabel={MESSAGES.COMMON.EDIT}
-						icon="create-outline"
-						onPress={() =>
-							navigation.navigate(
-								isTripType
-									? "TripTypes"
-									: kind === "PLATFORM"
-										? "Platforms"
-										: "InvestmentTypes",
-								{ entityId, entityName },
-							)
-						}
-					/>
-					<HeaderIconButton
-						accessibilityLabel={MESSAGES.COMMON.DELETE}
-						icon="trash-outline"
-						onPress={() =>
-							dialog.confirm({
-								title: `Delete "${entityName}"?`,
-								message: `This ${label.toLowerCase()} will be permanently deleted. Linked records must be reassigned first.`,
-								confirmLabel: MESSAGES.COMMON.DELETE,
-								variant: "danger",
-								onConfirm: () => void handleDelete(),
-							})
-						}
-					/>
-				</View>
+				<HeaderMenu
+					items={[
+						{
+							icon: "create-outline",
+							label: MESSAGES.COMMON.EDIT,
+							onPress: () =>
+								navigation.navigate(
+									isTripType
+										? "TripTypes"
+										: kind === "PLATFORM"
+											? "Platforms"
+											: "InvestmentTypes",
+									{ entityId, entityName },
+								),
+						},
+						{
+							icon: "trash-outline",
+							isDanger: true,
+							label: MESSAGES.COMMON.DELETE,
+							onPress: () =>
+								dialog.confirm({
+									title: `Delete "${entityName}"?`,
+									message: `This ${label.toLowerCase()} will be permanently deleted. Linked records must be reassigned first.`,
+									confirmLabel: MESSAGES.COMMON.DELETE,
+									variant: "danger",
+									onConfirm: () => void handleDelete(),
+								}),
+						},
+					]}
+				/>
 			),
 		});
 	}, [
@@ -247,11 +248,6 @@ const { ALIGN, FLEX, FONT_SIZE, FONT_WEIGHT, SPACING } = styleConstants;
 const themedStyles = createThemedStyles((COLORS) =>
 	StyleSheet.create({
 		screen: { flex: FLEX.FILL, backgroundColor: COLORS.background },
-		headerActions: {
-			flexDirection: FLEX.ROW,
-			alignItems: ALIGN.CENTER,
-			gap: SPACING.S8,
-		},
 		row: {
 			flexDirection: FLEX.ROW,
 			alignItems: ALIGN.CENTER,
