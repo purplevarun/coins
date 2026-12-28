@@ -24,6 +24,8 @@ import InvestmentsScreen from "@/screens/InvestmentsScreen";
 import InvestmentTypesScreen from "@/screens/InvestmentTypesScreen";
 import LinkedTransactionsScreen from "@/screens/LinkedTransactionsScreen";
 import PlatformsScreen from "@/screens/PlatformsScreen";
+import RecurringFormScreen from "@/screens/RecurringFormScreen";
+import RecurringScreen from "@/screens/RecurringScreen";
 import RelationDetailsScreen from "@/screens/RelationDetailsScreen";
 import SectorFormScreen from "@/screens/SectorFormScreen";
 import SectorsScreen from "@/screens/SectorsScreen";
@@ -263,6 +265,20 @@ const AppNavigator = (): React.JSX.Element => {
 						title: route.params?.budgetId
 							? MESSAGES.BUDGET_FORM.EDIT_TITLE
 							: MESSAGES.BUDGET_FORM.NEW_TITLE,
+					})}
+				/>
+				<Stack.Screen
+					component={RecurringScreen}
+					name="Recurring"
+					options={{ title: MESSAGES.RECURRING.TITLE }}
+				/>
+				<Stack.Screen
+					component={RecurringFormScreen}
+					name="RecurringForm"
+					options={({ route }) => ({
+						title: route.params?.recurringId
+							? MESSAGES.RECURRING.EDIT_TITLE
+							: MESSAGES.RECURRING.NEW_TITLE,
 					})}
 				/>
 				<Stack.Screen

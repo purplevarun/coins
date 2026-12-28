@@ -236,6 +236,22 @@ const SettingsScreen = ({
 			</GlassCard>
 			<GlassCard>
 				<View style={styles.section}>
+					<CustomText style={styles.heading}>
+						{MESSAGES.SETTINGS.RECURRING_TITLE}
+					</CustomText>
+					<CustomText style={styles.description}>
+						{MESSAGES.SETTINGS.RECURRING_DESCRIPTION}
+					</CustomText>
+					<AppButton
+						icon="repeat-outline"
+						label={MESSAGES.SETTINGS.RECURRING_MANAGE}
+						onPress={() => navigation.navigate("Recurring")}
+						variant="secondary"
+					/>
+				</View>
+			</GlassCard>
+			<GlassCard>
+				<View style={styles.section}>
 					{renderNotice("config")}
 					<CustomText style={styles.heading}>
 						Configuration

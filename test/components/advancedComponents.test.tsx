@@ -168,6 +168,27 @@ describe("advanced components", () => {
 		},
 	);
 
+	it.each([undefined, null, "rule-1"])(
+		"marks recurring transactions only when a rule created them (%s)",
+		(recurringId) => {
+			const tree = TransactionCard({
+				transaction: { ...baseTransaction, recurringId },
+				onPress: vi.fn(),
+			});
+			const badges = findAllByType(tree, "Ionicons").filter(
+				(icon) => icon.props.name === "repeat",
+			);
+			expect(badges).toHaveLength(recurringId ? 1 : 0);
+			if (recurringId) {
+				expect(badges[0].props).toMatchObject({
+					accessible: true,
+					accessibilityRole: "image",
+					accessibilityLabel: "Recurring",
+				});
+			}
+		},
+	);
+
 	it("renders a compact single-line transaction row without a card", () => {
 		const transaction = {
 			...baseTransaction,

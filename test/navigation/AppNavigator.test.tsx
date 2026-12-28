@@ -70,6 +70,10 @@ vi.mock("@/screens/InvestmentsScreen", () => ({
 vi.mock("@/screens/LinkedTransactionsScreen", () => ({
 	default: "LinkedTransactionsScreen",
 }));
+vi.mock("@/screens/RecurringFormScreen", () => ({
+	default: "RecurringFormScreen",
+}));
+vi.mock("@/screens/RecurringScreen", () => ({ default: "RecurringScreen" }));
 vi.mock("@/screens/SectorFormScreen", () => ({
 	default: "SectorFormScreen",
 }));
@@ -177,7 +181,7 @@ describe("AppNavigator", () => {
 		).toHaveLength(1);
 
 		const screens = findAllByType(tree, "Screen");
-		expect(screens).toHaveLength(28);
+		expect(screens).toHaveLength(30);
 
 		const byName = (name: string): any =>
 			screens.find((screen) => screen?.props?.name === name);
@@ -249,6 +253,18 @@ describe("AppNavigator", () => {
 			}).title,
 		).toBe("All investments");
 
+		expect(byName("Recurring")?.props?.options?.title).toBe(
+			"Recurring transactions",
+		);
+		const recurringFormOptions = byName("RecurringForm")?.props?.options;
+		expect(
+			recurringFormOptions({ route: { params: undefined } }).title,
+		).toBe("New recurring");
+		expect(
+			recurringFormOptions({
+				route: { params: { recurringId: "rule-1" } },
+			}).title,
+		).toBe("Edit recurring");
 		expect(byName("Transactions")?.props?.options?.title).toBe(
 			"Transactions",
 		);

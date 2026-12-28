@@ -438,10 +438,18 @@ describe("SettingsScreen", () => {
 				(node) => typeof node?.props?.onPress === "function",
 			).map((node) => node.props.label),
 		).toEqual([
+			"Manage recurring",
 			"Archived relations",
 			"Export .pczip",
 			"Restore .pc/.pczip",
 		]);
+
+		findByPredicate(
+			tree,
+			(node) =>
+				node?.props?.label === "Manage recurring" &&
+				typeof node?.props?.onPress === "function",
+		)[0]?.props?.onPress();
 
 		findByPredicate(
 			tree,
@@ -509,6 +517,7 @@ describe("SettingsScreen", () => {
 		expect(serviceMocks.restoreBackup).toHaveBeenCalledWith({ id: "db" });
 		expect(hookMocks.refreshData).toHaveBeenCalled();
 		expect(navigation.navigate).toHaveBeenCalledWith("ArchivedRelations");
+		expect(navigation.navigate).toHaveBeenCalledWith("Recurring");
 	});
 
 	it("handles restore no-op branch when no backup was restored", async () => {

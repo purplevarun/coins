@@ -6,10 +6,12 @@ import { describe, expect, it, vi } from "vitest";
 
 const {
 	categoryNameExistsRow,
+	createRecurringRunRow,
 	createSourceRow,
 	createTransactionRow,
 	deleteBudgetRow,
 	deleteCategoryRow,
+	deleteRecurringRuleRow,
 	deleteSimpleEntityRow,
 	deleteSourceRow,
 	deleteTransactionRow,
@@ -19,6 +21,10 @@ const {
 	getArchivedTripRows,
 	getBudgetRow,
 	getBudgetRows,
+	getDueRecurringRuleRows,
+	getRecurringRuleRow,
+	getRecurringRuleRows,
+	getRecurringRunRow,
 	getCategoryRow,
 	getCategoryRows,
 	getExchangeRateRows,
@@ -63,6 +69,7 @@ const {
 	upsertInvestmentRow,
 	upsertInvestmentTypeRow,
 	tripInUseRow,
+	upsertRecurringRuleRow,
 	upsertSimpleEntityRow,
 	validateSourceRow,
 } = financeRepository;
@@ -1045,6 +1052,177 @@ describe("financeRepository", () => {
 		expect(database.runAsync).toHaveBeenCalledWith(
 			"DELETE FROM sectors WHERE id = ?;",
 			"sec1",
+		);
+	});
+
+	it("reads recurring rules with joined names and due filters", async () => {
+		const getAllAsync = vi
+			.fn()
+			.mockResolvedValue([{ id: "rule-1", nextDue: 10 }]);
+		const getFirstAsync = vi
+			.fn()
+			.mockResolvedValue({ id: "rule-1", nextDue: 10 });
+		const database = {
+			getAllAsync,
+			getFirstAsync,
+		} as unknown as SQLiteDatabase;
+
+		expect(await getRecurringRuleRows(database)).toEqual([
+			{ id: "rule-1", nextDue: 10 },
+		]);
+		expect(getAllAsync).toHaveBeenCalledWith(
+			expect.stringContaining("FROM recurring_rules recurring"),
+		);
+		expect(getAllAsync).toHaveBeenCalledWith(
+			expect.stringContaining("ORDER BY recurring.next_due"),
+		);
+
+		expect(await getRecurringRuleRow(database, "rule-1")).toEqual({
+			id: "rule-1",
+			nextDue: 10,
+		});
+		expect(getFirstAsync).toHaveBeenCalledWith(
+			expect.stringContaining("WHERE recurring.id = ?"),
+			"rule-1",
+		);
+
+		expect(await getDueRecurringRuleRows(database, 999)).toEqual([
+			{ id: "rule-1", nextDue: 10 },
+		]);
+		expect(getAllAsync).toHaveBeenLastCalledWith(
+			expect.stringContaining("recurring.next_due < ?"),
+			999,
+		);
+	});
+
+	it("upserts and deletes recurring rule rows", async () => {
+		const runAsync = vi
+			.fn()
+			.mockResolvedValueOnce({ changes: 0 })
+			.mockResolvedValue({ changes: 1 });
+		const database = { runAsync } as unknown as SQLiteDatabase;
+		const rule = {
+			id: "rule-1",
+			classification: "GENERAL" as const,
+			type: "DEBIT" as const,
+			amount: "10",
+			toAmount: null,
+			sourceId: "bank",
+			destinationSourceId: null,
+			categoryId: "food",
+			investmentId: null,
+			frequency: "WEEKLY" as const,
+			dueDay: 15,
+			nextDue: 100,
+			reason: "Rent",
+			createdAt: 1,
+			updatedAt: 2,
+		};
+		await upsertRecurringRuleRow(database, rule);
+		expect(runAsync.mock.calls[0]?.[0]).toContain(
+			"UPDATE recurring_rules SET",
+		);
+		expect(runAsync.mock.calls[1]?.[0]).toContain(
+			"INSERT INTO recurring_rules",
+		);
+		expect(runAsync.mock.calls[1]?.slice(1)).toEqual([
+			"rule-1",
+			"GENERAL",
+			"DEBIT",
+			"10",
+			null,
+			"bank",
+			null,
+			"food",
+			null,
+			"WEEKLY",
+			15,
+			100,
+			"Rent",
+			1,
+			2,
+		]);
+
+		runAsync.mockClear();
+		await upsertRecurringRuleRow(database, { ...rule, updatedAt: 3 });
+		expect(runAsync).toHaveBeenCalledTimes(1);
+		expect(runAsync.mock.calls[0]?.slice(1)).toEqual([
+			"GENERAL",
+			"DEBIT",
+			"10",
+			null,
+			"bank",
+			null,
+			"food",
+			null,
+			"WEEKLY",
+			15,
+			100,
+			"Rent",
+			3,
+			"rule-1",
+		]);
+
+		await deleteRecurringRuleRow(database, "rule-1");
+		expect(runAsync).toHaveBeenCalledWith(
+			"DELETE FROM recurring_rules WHERE id = ?;",
+			"rule-1",
+		);
+	});
+
+	it("checks and records recurring runs", async () => {
+		const getFirstAsync = vi
+			.fn()
+			.mockResolvedValue({ id: "run-1", transactionId: "txn-1" });
+		const runAsync = vi.fn().mockResolvedValue({ changes: 1 });
+		const database = {
+			getFirstAsync,
+			runAsync,
+		} as unknown as SQLiteDatabase;
+
+		expect(await getRecurringRunRow(database, "rule-1", 500)).toEqual({
+			id: "run-1",
+			transactionId: "txn-1",
+		});
+		expect(getFirstAsync).toHaveBeenCalledWith(
+			expect.stringContaining("FROM recurring_runs"),
+			"rule-1",
+			500,
+		);
+
+		await createRecurringRunRow(database, {
+			id: "run-1",
+			recurringId: "rule-1",
+			transactionId: "txn-1",
+			scheduledAt: 500,
+			createdAt: 1,
+			updatedAt: 2,
+		});
+		expect(runAsync).toHaveBeenCalledWith(
+			expect.stringContaining("INSERT INTO recurring_runs"),
+			"run-1",
+			"rule-1",
+			"txn-1",
+			500,
+			1,
+			2,
+		);
+	});
+
+	it("joins recurring runs onto transaction selects", async () => {
+		const getAllAsync = vi.fn().mockResolvedValue([]);
+		const database = { getAllAsync } as unknown as SQLiteDatabase;
+		await getTransactionRows(database);
+		expect(getAllAsync).toHaveBeenCalledWith(
+			expect.stringContaining("LEFT JOIN recurring_runs recurring_run"),
+		);
+		expect(getAllAsync).toHaveBeenCalledWith(
+			expect.stringContaining("ON recurring_run.transaction_id = t.id"),
+		);
+		expect(getAllAsync).toHaveBeenCalledWith(
+			expect.stringContaining(
+				"recurring_run.recurring_id AS recurringId",
+			),
 		);
 	});
 });

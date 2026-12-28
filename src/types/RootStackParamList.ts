@@ -50,6 +50,8 @@ type RootStackParamList = {
 	};
 	Budgets: undefined;
 	BudgetForm: { budgetId?: string } | undefined;
+	Recurring: undefined;
+	RecurringForm: { recurringId?: string } | undefined;
 	Analysis: undefined;
 	AnalysisDetails: {
 		mode: "CATEGORIES" | "INVESTMENTS" | "SECTORS";

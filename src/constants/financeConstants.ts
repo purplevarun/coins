@@ -83,6 +83,32 @@ const IDENTITY_NETWORK_OPTIONS = [
 	{ label: "UAN", value: "UAN" },
 	{ label: "Voter ID", value: "Voter ID" },
 ] as const;
+const RECURRING_FREQUENCIES = ["WEEKLY", "MONTHLY"] as const;
+const RECURRING_FREQUENCY_OPTIONS = [
+	{ label: "Weekly", value: "WEEKLY" },
+	{ label: "Monthly", value: "MONTHLY" },
+] as const;
+const RECURRING_KINDS = {
+	GENERAL_DEBIT: { classification: "GENERAL", type: "DEBIT" },
+	GENERAL_CREDIT: { classification: "GENERAL", type: "CREDIT" },
+	TRANSFER: { classification: "GENERAL", type: "TRANSFER" },
+	INVESTMENT_DEBIT: { classification: "INVESTMENT", type: "DEBIT" },
+	INVESTMENT_CREDIT: { classification: "INVESTMENT", type: "CREDIT" },
+} as const;
+const RECURRING_KIND_LABELS = {
+	GENERAL_DEBIT: "Expense",
+	GENERAL_CREDIT: "Income",
+	TRANSFER: "Transfer",
+	INVESTMENT_DEBIT: "Invest",
+	INVESTMENT_CREDIT: "Redeem",
+} as const;
+const RECURRING_KIND_OPTIONS = [
+	{ label: "Expense", value: "GENERAL_DEBIT" },
+	{ label: "Income", value: "GENERAL_CREDIT" },
+	{ label: "Transfer", value: "TRANSFER" },
+	{ label: "Invest", value: "INVESTMENT_DEBIT" },
+	{ label: "Redeem", value: "INVESTMENT_CREDIT" },
+] as const;
 
 const financeConstants = {
 	ANALYSIS_PERIODS,
@@ -103,6 +129,11 @@ const financeConstants = {
 	NEW_RELATION_OPTION_VALUE,
 	PAYMENT_NETWORK_OPTIONS,
 	RATE_SOURCES,
+	RECURRING_FREQUENCIES,
+	RECURRING_FREQUENCY_OPTIONS,
+	RECURRING_KIND_LABELS,
+	RECURRING_KIND_OPTIONS,
+	RECURRING_KINDS,
 	RELATION_KINDS,
 	SOURCE_FILTER_OPTIONS,
 	TRANSACTION_CLASSIFICATION_OPTIONS,

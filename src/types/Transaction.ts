@@ -19,6 +19,7 @@ type Transaction = Readonly<{
 	transactionAt: number;
 	createdAt: number;
 	updatedAt: number;
+	recurringId?: string | null;
 	sourceName: string;
 	sourceCurrencyCode: string;
 	destinationSourceName: string | null;

@@ -23,6 +23,30 @@ describe("schema", () => {
 		}
 	});
 
+	it("stores recurring rules and their run history", () => {
+		expect(SCHEMA_SQL).toContain(
+			"CREATE TABLE IF NOT EXISTS recurring_rules",
+		);
+		expect(SCHEMA_SQL).toContain(
+			"CREATE TABLE IF NOT EXISTS recurring_runs",
+		);
+		expect(SCHEMA_SQL).toContain("frequency TEXT");
+		expect(SCHEMA_SQL).toContain("next_due INTEGER");
+		expect(SCHEMA_SQL).toContain("scheduled_at INTEGER");
+	});
+
+	it("indexes recurring lookups", () => {
+		expect(SCHEMA_SQL).toContain(
+			"CREATE INDEX IF NOT EXISTS idx_recurring_rules_due\n\tON recurring_rules(next_due);",
+		);
+		expect(SCHEMA_SQL).toContain(
+			"CREATE INDEX IF NOT EXISTS idx_recurring_runs_recurring\n\tON recurring_runs(recurring_id);",
+		);
+		expect(SCHEMA_SQL).toContain(
+			"CREATE INDEX IF NOT EXISTS idx_recurring_runs_transaction\n\tON recurring_runs(transaction_id);",
+		);
+	});
+
 	it("contains core tables without database constraints", () => {
 		expect(SCHEMA_SQL).toContain("CREATE TABLE IF NOT EXISTS sources");
 		expect(SCHEMA_SQL).toContain("CREATE TABLE IF NOT EXISTS transactions");

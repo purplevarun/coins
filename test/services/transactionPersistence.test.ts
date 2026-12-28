@@ -823,4 +823,38 @@ describe("split expense persistence", () => {
 			{ balance: "10" },
 		]);
 	});
+
+	it("flags transactions created by a recurring rule run", async () => {
+		const { database, sqlite } = await createFixture();
+		const id = await transactionService.saveTransaction(database, {
+			...expense,
+			reason: "Rent",
+		});
+		sqlite.exec(`
+			INSERT INTO recurring_rules (
+				id, classification, type, amount, to_amount, source_id,
+				destination_source_id, category_id, investment_id, frequency,
+				due_day, next_due, reason, created_at, updated_at
+			) VALUES (
+				'rule-1', 'GENERAL', 'DEBIT', '200', NULL, 'bank',
+				NULL, 'food', NULL, 'MONTHLY', 1, 1, 'Rent', 1, 2
+			);
+			INSERT INTO recurring_runs (
+				id, recurring_id, transaction_id, scheduled_at,
+				created_at, updated_at
+			) VALUES ('run-1', 'rule-1', '${id}', 1, 1, 2);
+		`);
+		expect(
+			await transactionService.getTransaction(database, id),
+		).toMatchObject({
+			recurringId: "rule-1",
+		});
+		const otherId = await transactionService.saveTransaction(database, {
+			...expense,
+			reason: "Manual",
+		});
+		expect(
+			await transactionService.getTransaction(database, otherId),
+		).toMatchObject({ recurringId: null });
+	});
 });

@@ -246,9 +246,46 @@ const SETTINGS = {
 	FY_START_MONTH: "Financial year start month",
 	NO_DEFAULT_SOURCE: "No default source",
 	NO_DEFAULT_TRIP: "No default trip",
+	RECURRING_DESCRIPTION:
+		"Automatically add weekly or monthly transactions on their due dates.",
+	RECURRING_MANAGE: "Manage recurring",
+	RECURRING_TITLE: "Recurring transactions",
 	RESTORE: "Restore .pc/.pczip",
 	RELATIONS: "Relations",
 	THEME: "Theme",
+} as const;
+
+const RECURRING = {
+	ADDED_PREFIX: "Added",
+	ADDED_SUFFIX: "recurring trxns",
+	BADGE: "Recurring",
+	DELETE_TITLE: "Delete recurring rule?",
+	EDIT_TITLE: "Edit recurring",
+	EMPTY_MESSAGE:
+		"Add a recurring transaction to automate weekly or monthly entries.",
+	EMPTY_TITLE: "No recurring transactions yet",
+	EVERY_MONTH: "Every month",
+	EVERY_WEEK: "Every week",
+	NEW_TITLE: "New recurring",
+	NEXT_PREFIX: "Next: ",
+	TITLE: "Recurring transactions",
+} as const;
+
+const RECURRING_FORM = {
+	CATEGORY_LABEL: "Category",
+	DATE_LABEL: "First date",
+	DESTINATION_LABEL: "Destination source",
+	FREQUENCY_LABEL: "Frequency",
+	INVESTMENT_LABEL: "Investment",
+	KIND_LABEL: "Type",
+	NOTE_LABEL: "Note (optional)",
+	SAVE_ACTION: "Save recurring",
+	SELECT_CATEGORY: COMMON.SELECT,
+	SELECT_DESTINATION: "Select destination",
+	SELECT_INVESTMENT: COMMON.SELECT,
+	SELECT_SOURCE: "Select source",
+	SOURCE_LABEL: "Source",
+	TO_AMOUNT_LABEL: "Received amount (optional)",
 } as const;
 
 const BUDGETS = {
@@ -427,6 +464,8 @@ const MESSAGES = {
 	HOME,
 	INVESTMENTS,
 	LINKED_TRANSACTIONS,
+	RECURRING,
+	RECURRING_FORM,
 	RELATION_DETAILS,
 	RELATION_ACTIONS,
 	RELATION_FORMS,

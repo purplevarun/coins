@@ -135,6 +135,16 @@ const TransactionCard = ({
 				{isCompact ? null : date}
 			</View>
 			<View style={styles.amountColumn}>
+				{transaction.recurringId ? (
+					<Ionicons
+						accessible
+						accessibilityRole="image"
+						accessibilityLabel={MESSAGES.RECURRING.BADGE}
+						color={COLORS.textMuted}
+						name="repeat"
+						size={15}
+					/>
+				) : null}
 				<CustomText
 					numberOfLines={lineCount}
 					style={[styles.amount, { color }]}

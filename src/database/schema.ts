@@ -149,6 +149,33 @@ CREATE TABLE IF NOT EXISTS card_details (
 	gender TEXT
 );
 
+CREATE TABLE IF NOT EXISTS recurring_rules (
+	id TEXT,
+	classification TEXT,
+	type TEXT,
+	amount TEXT,
+	to_amount TEXT,
+	source_id TEXT,
+	destination_source_id TEXT,
+	category_id TEXT,
+	investment_id TEXT,
+	frequency TEXT,
+	due_day INTEGER,
+	next_due INTEGER,
+	reason TEXT,
+	created_at INTEGER,
+	updated_at INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS recurring_runs (
+	id TEXT,
+	recurring_id TEXT,
+	transaction_id TEXT,
+	scheduled_at INTEGER,
+	created_at INTEGER,
+	updated_at INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS settings (
 	key TEXT,
 	value TEXT,
@@ -179,6 +206,12 @@ CREATE INDEX IF NOT EXISTS idx_sector_categories_sector
 	ON sector_categories(sector_id);
 CREATE INDEX IF NOT EXISTS idx_sector_categories_category
 	ON sector_categories(category_id);
+CREATE INDEX IF NOT EXISTS idx_recurring_rules_due
+	ON recurring_rules(next_due);
+CREATE INDEX IF NOT EXISTS idx_recurring_runs_recurring
+	ON recurring_runs(recurring_id);
+CREATE INDEX IF NOT EXISTS idx_recurring_runs_transaction
+	ON recurring_runs(transaction_id);
 `;
 
 export default SCHEMA_SQL;

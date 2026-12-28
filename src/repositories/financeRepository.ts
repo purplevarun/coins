@@ -8,6 +8,9 @@ import type ExchangeRate from "@/types/ExchangeRate";
 import type Investment from "@/types/Investment";
 import type InvestmentAnalysisRow from "@/types/InvestmentAnalysisRow";
 import type InvestmentType from "@/types/InvestmentType";
+import type RecurringRule from "@/types/RecurringRule";
+import type RecurringRuleRow from "@/types/RecurringRuleRow";
+import type RecurringRun from "@/types/RecurringRun";
 import type RelationKind from "@/types/RelationKind";
 import type Sector from "@/types/Sector";
 import type SectorAnalysisRow from "@/types/SectorAnalysisRow";
@@ -62,7 +65,8 @@ const TRANSACTION_SELECT = `
 		trip.name AS tripName,
 		investment.name AS investmentName,
 		platform.name AS platformName,
-		trip_type.name AS tripTypeName
+		trip_type.name AS tripTypeName,
+		recurring_run.recurring_id AS recurringId
 	FROM transactions t
 	INNER JOIN transaction_items primary_item
 		ON primary_item.transaction_id = t.id AND primary_item.position = 0
@@ -73,6 +77,8 @@ const TRANSACTION_SELECT = `
 	LEFT JOIN investments investment ON investment.id = primary_item.investment_id
 	LEFT JOIN investment_platforms platform ON platform.id = investment.platform_id
 	LEFT JOIN trip_types trip_type ON trip_type.id = trip.trip_type_id
+	LEFT JOIN recurring_runs recurring_run
+		ON recurring_run.transaction_id = t.id
 	`;
 
 const getSourceRows = async (
@@ -1461,6 +1467,158 @@ const deleteBudgetRow = async (
 	await database.runAsync("DELETE FROM budgets WHERE id = ?;", id);
 };
 
+const RECURRING_RULE_SELECT = `
+	SELECT
+		recurring.id,
+		recurring.classification,
+		recurring.type,
+		recurring.amount,
+		recurring.to_amount AS toAmount,
+		recurring.source_id AS sourceId,
+		recurring.destination_source_id AS destinationSourceId,
+		recurring.category_id AS categoryId,
+		recurring.investment_id AS investmentId,
+		recurring.frequency,
+		recurring.due_day AS dueDay,
+		recurring.next_due AS nextDue,
+		recurring.reason,
+		recurring.created_at AS createdAt,
+		recurring.updated_at AS updatedAt,
+		source.name AS sourceName,
+		source.currency_code AS sourceCurrencyCode,
+		destination.name AS destinationSourceName,
+		destination.currency_code AS destinationCurrencyCode,
+		category.name AS categoryName,
+		investment.name AS investmentName
+	FROM recurring_rules recurring
+	INNER JOIN sources source ON source.id = recurring.source_id
+	LEFT JOIN sources destination
+		ON destination.id = recurring.destination_source_id
+	LEFT JOIN categories category ON category.id = recurring.category_id
+	LEFT JOIN investments investment ON investment.id = recurring.investment_id
+`;
+
+const getRecurringRuleRows = async (
+	database: SQLiteDatabase,
+): Promise<readonly RecurringRule[]> =>
+	database.getAllAsync<RecurringRule>(
+		`${RECURRING_RULE_SELECT} ORDER BY recurring.next_due ASC;`,
+	);
+
+const getRecurringRuleRow = async (
+	database: SQLiteDatabase,
+	id: string,
+): Promise<RecurringRule | null> =>
+	database.getFirstAsync<RecurringRule>(
+		`${RECURRING_RULE_SELECT} WHERE recurring.id = ?;`,
+		id,
+	);
+
+const getDueRecurringRuleRows = async (
+	database: SQLiteDatabase,
+	before: number,
+): Promise<readonly RecurringRule[]> =>
+	database.getAllAsync<RecurringRule>(
+		`${RECURRING_RULE_SELECT} WHERE recurring.next_due < ? ORDER BY recurring.next_due ASC;`,
+		before,
+	);
+
+const upsertRecurringRuleRow = async (
+	database: SQLiteDatabase,
+	rule: RecurringRuleRow,
+): Promise<void> => {
+	const result = await database.runAsync(
+		`UPDATE recurring_rules SET classification = ?, type = ?, amount = ?, to_amount = ?, source_id = ?, destination_source_id = ?, category_id = ?, investment_id = ?, frequency = ?, due_day = ?, next_due = ?, reason = ?, updated_at = ? WHERE id = ?;`,
+		rule.classification,
+		rule.type,
+		rule.amount,
+		rule.toAmount,
+		rule.sourceId,
+		rule.destinationSourceId,
+		rule.categoryId,
+		rule.investmentId,
+		rule.frequency,
+		rule.dueDay,
+		rule.nextDue,
+		rule.reason,
+		rule.updatedAt,
+		rule.id,
+	);
+	if (result.changes > 0) return;
+	await database.runAsync(
+		`
+			INSERT INTO recurring_rules (
+				id, classification, type, amount, to_amount, source_id,
+				destination_source_id, category_id, investment_id, frequency,
+				due_day, next_due, reason, created_at, updated_at
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+		`,
+		rule.id,
+		rule.classification,
+		rule.type,
+		rule.amount,
+		rule.toAmount,
+		rule.sourceId,
+		rule.destinationSourceId,
+		rule.categoryId,
+		rule.investmentId,
+		rule.frequency,
+		rule.dueDay,
+		rule.nextDue,
+		rule.reason,
+		rule.createdAt,
+		rule.updatedAt,
+	);
+};
+
+const deleteRecurringRuleRow = async (
+	database: SQLiteDatabase,
+	id: string,
+): Promise<void> => {
+	await database.runAsync("DELETE FROM recurring_rules WHERE id = ?;", id);
+};
+
+const getRecurringRunRow = async (
+	database: SQLiteDatabase,
+	recurringId: string,
+	scheduledAt: number,
+): Promise<RecurringRun | null> =>
+	database.getFirstAsync<RecurringRun>(
+		`
+			SELECT
+				id,
+				recurring_id AS recurringId,
+				transaction_id AS transactionId,
+				scheduled_at AS scheduledAt,
+				created_at AS createdAt,
+				updated_at AS updatedAt
+			FROM recurring_runs
+			WHERE recurring_id = ? AND scheduled_at = ? LIMIT 1;
+		`,
+		recurringId,
+		scheduledAt,
+	);
+
+const createRecurringRunRow = async (
+	database: SQLiteDatabase,
+	run: RecurringRun,
+): Promise<void> => {
+	await database.runAsync(
+		`
+			INSERT INTO recurring_runs (
+				id, recurring_id, transaction_id, scheduled_at,
+				created_at, updated_at
+			) VALUES (?, ?, ?, ?, ?, ?);
+		`,
+		run.id,
+		run.recurringId,
+		run.transactionId,
+		run.scheduledAt,
+		run.createdAt,
+		run.updatedAt,
+	);
+};
+
 const getExchangeRateRows = async (
 	database: SQLiteDatabase,
 ): Promise<readonly ExchangeRate[]> =>
@@ -1505,12 +1663,14 @@ const upsertExchangeRateRow = async (
 const financeRepository = {
 	budgetExistsRow,
 	categoryNameExistsRow,
+	createRecurringRunRow,
 	createSourceRow,
 	createTransactionRow,
 	createTransactionItemRow,
 	deleteBudgetRow,
 	deleteCategoryBudgetRows,
 	deleteCategoryRow,
+	deleteRecurringRuleRow,
 	deleteSectorRow,
 	deleteSimpleEntityRow,
 	deleteSourceRow,
@@ -1527,6 +1687,7 @@ const financeRepository = {
 	getCategoryRow,
 	getCategoryRows,
 	categoryInUseRow,
+	getDueRecurringRuleRows,
 	getExchangeRateRows,
 	getInvestmentAnalysisRows,
 	getInvestmentRow,
@@ -1534,6 +1695,9 @@ const financeRepository = {
 	getInvestmentTypeRow,
 	getInvestmentTypeRows,
 	getLinkedTransactionIdRows,
+	getRecurringRuleRow,
+	getRecurringRuleRows,
+	getRecurringRunRow,
 	getSectorAnalysisRows,
 	getSectorCategoryIdRows,
 	getSectorCategoryOwnerRows,
@@ -1573,6 +1737,7 @@ const financeRepository = {
 	upsertExchangeRateRow,
 	upsertInvestmentRow,
 	upsertInvestmentTypeRow,
+	upsertRecurringRuleRow,
 	upsertSectorRow,
 	upsertSimpleEntityRow,
 	validateSourceRow,
