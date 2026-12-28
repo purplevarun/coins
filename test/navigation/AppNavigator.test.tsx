@@ -169,16 +169,10 @@ describe("AppNavigator", () => {
 			options.headerLeft(),
 			"HeaderIconButton",
 		);
-		expect(headerButtons).toHaveLength(2);
+		expect(headerButtons).toHaveLength(1);
 		expect(headerButtons[0].props.icon).toBe("home-outline");
 		headerButtons[0].props.onPress();
 		expect(navigation.popToTop).toHaveBeenCalledOnce();
-		headerButtons[1].props.onPress();
-		expect(navigation.goBack).toHaveBeenCalledOnce();
-		navigation.canGoBack.mockReturnValue(false);
-		expect(
-			findAllByType(options.headerLeft(), "HeaderIconButton"),
-		).toHaveLength(1);
 
 		const screens = findAllByType(tree, "Screen");
 		expect(screens).toHaveLength(30);

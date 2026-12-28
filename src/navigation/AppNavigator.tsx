@@ -2,7 +2,6 @@ import typographyConstants from "@/constants/typography";
 
 import { DarkTheme, NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { View } from "react-native";
 
 import HeaderIconButton from "@/components/HeaderIconButton";
 import MarqueeText from "@/components/MarqueeText";
@@ -41,7 +40,7 @@ import VaultFormScreen from "@/screens/VaultFormScreen";
 import VaultScreen from "@/screens/VaultScreen";
 import type RootStackParamList from "@/types/RootStackParamList";
 const { FONT_FAMILY } = typographyConstants;
-const { FLEX, FONT_SIZE, FONT_WEIGHT, SPACING } = styleConstants;
+const { ALIGN, FLEX, FONT_SIZE, FONT_WEIGHT, SPACING } = styleConstants;
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -76,6 +75,8 @@ const AppNavigator = (): React.JSX.Element => {
 					headerTitle: ({ children }) => (
 						<MarqueeText
 							containerStyle={{
+								alignItems: ALIGN.CENTER,
+								flex: FLEX.FILL,
 								marginLeft: SPACING.S8,
 								marginRight: SPACING.S12,
 							}}
@@ -93,26 +94,11 @@ const AppNavigator = (): React.JSX.Element => {
 					animation: "slide_from_right",
 					headerBackVisible: false,
 					headerLeft: () => (
-						<View
-							style={{
-								flexDirection: FLEX.ROW,
-								gap: SPACING.S8,
-								marginRight: SPACING.S15,
-							}}
-						>
-							<HeaderIconButton
-								icon="home-outline"
-								onPress={() => navigation.popToTop()}
-								accessibilityLabel="Home"
-							/>
-							{navigation.canGoBack() ? (
-								<HeaderIconButton
-									icon="chevron-back"
-									onPress={() => navigation.goBack()}
-									accessibilityLabel="Back"
-								/>
-							) : null}
-						</View>
+						<HeaderIconButton
+							icon="home-outline"
+							onPress={() => navigation.popToTop()}
+							accessibilityLabel="Home"
+						/>
 					),
 				})}
 			>
