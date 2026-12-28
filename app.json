@@ -1,7 +1,7 @@
 {
 	"expo": {
 		"name": "Purplecoins",
-		"version": "2026.12.26.00",
+		"version": "2026.12.28.00",
 		"orientation": "portrait",
 		"icon": "./assets/icon.png",
 		"userInterfaceStyle": "dark",
@@ -14,7 +14,7 @@
 			"predictiveBackGestureEnabled": false,
 			"softwareKeyboardLayoutMode": "pan",
 			"package": "com.purple.coins",
-			"versionCode": 2026122600
+			"versionCode": 2026122800
 		},
 		"plugins": [
 			"expo-sqlite",
@@ -26,9 +26,7 @@
 				"expo-build-properties",
 				{
 					"android": {
-						"buildArchs": [
-							"arm64-v8a"
-						],
+						"buildArchs": ["arm64-v8a"],
 						"enableMinifyInReleaseBuilds": true,
 						"enableShrinkResourcesInReleaseBuilds": true
 					}
